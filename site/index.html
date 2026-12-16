@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tra cứu tin công bố thông tin CTCK</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo"><svg class="ic"><use href="#i-news"/></svg></span>
+    <h1>Tra cứu tin công bố thông tin CTCK</h1>
+  </div>
+  <p class="upd" id="cap-nhat">Đang tải dữ liệu…</p>
+</header>
+
+<main class="app">
+  <aside class="loc" aria-label="Bộ lọc">
+    <label class="nhan" for="td">Từ khóa tiêu đề</label>
+    <div class="o"><svg class="ic"><use href="#i-search"/></svg><input id="td" type="search" placeholder="Ví dụ: trái phiếu" autocomplete="off"></div>
+
+    <label class="nhan" for="nd">Từ khóa nội dung</label>
+    <div class="o"><svg class="ic"><use href="#i-search"/></svg><input id="nd" type="search" placeholder="Gõ từ khóa…" autocomplete="off"></div>
+
+    <p class="nhan">Ngày</p>
+    <div class="ngay">
+      <label class="o"><span class="phu">Từ</span><input id="tu" type="date"></label>
+      <label class="o"><span class="phu">Đến</span><input id="den" type="date"></label>
+    </div>
+    <div class="nhanh" id="nhanh">
+      <button type="button" data-nhanh="hom-nay">Hôm nay</button>
+      <button type="button" data-nhanh="7">7 ngày</button>
+      <button type="button" data-nhanh="30">30 ngày</button>
+      <button type="button" data-nhanh="thang">Tháng này</button>
+    </div>
+
+    <label class="nhan" for="tim-ct">Công ty</label>
+    <div class="o"><svg class="ic"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Gõ tên công ty…" autocomplete="off"></div>
+    <div class="ds-ct" id="ds-ct" role="group" aria-label="Chọn công ty"></div>
+
+    <button type="button" class="xoa" id="xoa-loc">Xóa tất cả bộ lọc</button>
+    <p class="chan">
+      <button type="button" class="lien-ket" id="bao-loi-khac">Báo lỗi khác</button>
+    </p>
+  </aside>
+
+  <section class="ds" aria-label="Danh sách tin">
+    <div class="ds-dau">
+      <p id="so-tin">&nbsp;</p>
+      <p class="thong-bao" id="thong-bao" hidden></p>
+    </div>
+    <div class="ds-tin" id="ds-tin" tabindex="-1"></div>
+  </section>
+
+  <article class="doc" id="doc" aria-live="polite"></article>
+</main>
+</body>
+</html>
