@@ -15,6 +15,7 @@ const el = {
 };
 const S = {
   ds: [], ma: {}, dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false,
+  dem: new Map(), // số tin từng công ty ở lần capNhat gần nhất (gõ ô tìm công ty không đếm lại)
   vuaBamChuot: false, // thao tác gần nhất là chuột (pointerdown) hay bàn phím (keydown)
 };
 
@@ -120,7 +121,7 @@ function veNhanh() {
 }
 
 function veCongTy() {
-  const dem = demCongTy(S.ds, S.boLoc);
+  const dem = S.dem;
   const mau = tachCum(el.timCt.value);
   el.dsCt.replaceChildren();
   let co = 0;
@@ -176,8 +177,8 @@ function veDanhSach() {
     el.dsTin.append(t);
     return;
   }
-  const tuTd = tachCum(S.boLoc.tieuDe);
-  const tuNd = tachCum(S.boLoc.noiDung);
+  const mauTd = tachCum(S.boLoc.tieuDe);
+  const mauNd = tachCum(S.boLoc.noiDung);
   for (const [i, tin] of kq.slice(0, S.soHien).entries()) {
     const b = tao("button", "tin");
     b.type = "button";
@@ -191,9 +192,9 @@ function veDanhSach() {
       dk.title = tin.f.length + " tệp đính kèm";
       m.append(dk);
     }
-    b.append(m, toSangVao(tao("div", "t"), tin.t, tuTd));
-    const x = trich(tin, tuNd);
-    if (x) b.append(toSangVao(tao("div", "x"), x, tuNd));
+    b.append(m, toSangVao(tao("div", "t"), tin.t, mauTd));
+    const x = trich(tin, mauNd);
+    if (x) b.append(toSangVao(tao("div", "x"), x, mauNd));
     el.dsTin.append(b);
   }
   if (kq.length > S.soHien) {
@@ -248,15 +249,16 @@ function veDoc() {
   const bao = tao("button", "nut bao");
   bao.type = "button";
   bao.append(icon("alert"), tao("span", "", "Báo lỗi tin này"));
-  bao.addEventListener("click", () => moBaoLoi(tin));
+  bao.addEventListener("click", (e) => moBaoLoi(tin, e.detail === 0));
   hd.append(bao);
   el.doc.append(hd, tao("div", "vung-bao-loi"), tao("p", "nguon", "Nguồn: website các công ty chứng khoán, chỉ để tham khảo."));
   el.doc.scrollTop = 0;
 }
 
 // ---------- báo lỗi: form mở ngay trong khung đọc (không dùng hộp nổi) ----------
-function taoFormBaoLoi(tin, dong) {
-  const f = tao("form", "form-bao-loi");
+// ngay = true: mở bằng bàn phím -> hiện ngay, tự đóng cũng không chuyển động
+function taoFormBaoLoi(tin, dong, ngay = false) {
+  const f = tao("form", "form-bao-loi" + (ngay ? " tuc-thi" : ""));
   f.noValidate = true;
   f.append(tao("h3", "", tin ? "Báo lỗi tin này" : "Báo lỗi khác"));
   if (tin) {
@@ -307,9 +309,14 @@ function taoFormBaoLoi(tin, dong) {
     const a = f.animate([{ opacity: 0 }], { duration: 150, easing: EASE_OUT, fill: "forwards" });
     a.onfinish = () => { if (f.isConnected) dong(); };
   };
+  // Đóng ngay, không chuyển động (thao tác bằng bàn phím)
+  const dongNgay = () => {
+    dangDong = true;
+    if (f.isConnected) dong();
+  };
   const huy = tao("button", "nut", "Hủy");
   huy.type = "button";
-  huy.addEventListener("click", dongMo);
+  huy.addEventListener("click", (e) => (e.detail === 0 ? dongNgay() : dongMo()));
   const nut = tao("div", "nut-form");
   nut.append(nutGui, huy);
   f.append(nhom, nhanMoTa, nhanEmail, bay, nut, tb);
@@ -320,6 +327,7 @@ function taoFormBaoLoi(tin, dong) {
   }
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (dangDong) return;
     const du = { loai: f.loai.value, moTa: moTa.value, email: email.value };
     const loi = kiemTra(du);
     tb.className = "tb-gui";
@@ -333,22 +341,27 @@ function taoFormBaoLoi(tin, dong) {
     tb.classList.add(kq.ok ? "thanh-cong" : "loi");
     if (kq.ok) {
       f.reset();
-      setTimeout(() => { if (f.isConnected) dongMo(); }, 2500);
+      setTimeout(() => { if (f.isConnected) (ngay ? dongNgay() : dongMo()); }, 2500);
     }
   });
   return f;
 }
 
-function moBaoLoi(tin) {
+function moBaoLoi(tin, ngay = false) {
   if (tin) {
     const vung = el.doc.querySelector(".vung-bao-loi");
     if (!vung) return;
     const cu = vung.firstChild;
     if (cu && !cu.classList.contains("dang-dong")) { cu.querySelector("input")?.focus(); return; }
-    const f = taoFormBaoLoi(tin, () => f.remove());
+    const f = taoFormBaoLoi(tin, () => f.remove(), ngay);
     vung.replaceChildren(f);
-    f.scrollIntoView({ block: "nearest", behavior: giamCD.matches ? "auto" : "smooth" });
+    f.scrollIntoView({ block: "nearest", behavior: ngay || giamCD.matches ? "auto" : "smooth" });
     f.querySelector("input").focus({ preventScroll: true });
+    return;
+  }
+  const dangMo = el.doc.querySelector(".form-bao-loi");
+  if (S.baoChung && dangMo && !dangMo.classList.contains("dang-dong")) {
+    dangMo.querySelector("input")?.focus();
     return;
   }
   el.doc.replaceChildren();
@@ -356,7 +369,7 @@ function moBaoLoi(tin) {
   const lai = tao("button", "nut quay-lai", "← Quay lại tin");
   lai.type = "button";
   lai.addEventListener("click", veDoc);
-  const f = taoFormBaoLoi(null, veDoc);
+  const f = taoFormBaoLoi(null, veDoc, ngay);
   el.doc.append(lai, f);
   el.doc.scrollTop = 0;
   f.querySelector("input").focus();
@@ -375,6 +388,7 @@ function capNhat({ giuThongBao = false, hieuUng = false } = {}) {
   history.replaceState(null, "", q ? "?" + q : location.pathname);
   veNhanh();
   const viTriCu = hieuUng ? doViTriCongTy() : null;
+  S.dem = demCongTy(S.ds, S.boLoc);
   veCongTy();
   if (viTriCu) flipCongTy(viTriCu);
   veDanhSach();
@@ -430,7 +444,7 @@ function ganSuKien() {
     capNhat({ hieuUng: boiChuot() });
   });
   el.xoa.addEventListener("click", xoaLoc);
-  el.baoLoi.addEventListener("click", () => moBaoLoi(null));
+  el.baoLoi.addEventListener("click", (e) => moBaoLoi(null, e.detail === 0)); // Enter/phím cách: detail = 0
   el.dsTin.addEventListener("click", (e) => {
     const b = e.target.closest("button.tin");
     if (!b) return;
