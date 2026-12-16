@@ -40,8 +40,23 @@ SVG nội tuyến (sprite trong `index.html`), 16px, nét 1.5, đầu tròn. Kh�
 - Công ty có 0 tin khớp: chữ nhạt, vẫn chọn được.
 
 ## Chuyển động
-- Chỉ báo trạng thái (hover, focus, nhấn). 120–160ms, `cubic-bezier(0.23, 1, 0.32, 1)`, ghi rõ thuộc tính (không `transition: all`).
-- Không animate khi chọn tin hay lọc. Tôn trọng `prefers-reduced-motion`.
+- Chỉ `transform` và `opacity`; ghi rõ thuộc tính (không `transition: all`). Dưới 300ms, đóng nhanh hơn mở. Không thư viện (CSS transition, `@starting-style`, Web Animations API).
+- Đường cong: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` (hiện/ẩn), `--ease-io: cubic-bezier(0.77, 0, 0.175, 1)` (đổi chỗ).
+- **Thao tác bằng bàn phím (gõ chữ, phím mũi tên, Enter, phím cách) không có chuyển động**, chỉ bấm chuột mới có.
+
+| Chỗ | Chuyển động |
+|---|---|
+| Danh sách công ty đổi thứ tự (bấm chọn công ty, nút ngày nhanh, đổi ngày, xóa bộ lọc) | Công ty trượt tới chỗ mới 220ms `--ease-io` (FLIP); mục mới mờ dần 160ms. Gõ ô tìm công ty: nhảy ngay |
+| Khung đọc khi bấm chọn tin bằng chuột | Mờ dần + nhích lên 4px, 160ms |
+| Danh sách tin sau khi lọc bằng chuột | Cả danh sách mờ dần 120ms (không lần lượt) |
+| Lần đầu mở trang | Khung xương → khoảng 8 tin đầu mờ dần + nhích lên 6px lần lượt (trễ 0–180ms, không đều), 240ms; khung đọc mờ dần |
+| "Xem thêm" (bấm chuột) | Tin vừa thêm hiện lần lượt như trên |
+| Form báo lỗi (dưới bài và form chung) | Mở: mờ dần + trượt xuống 8px, 200ms; "Đã gửi" mờ dần vào; đóng: mờ đi 150ms |
+| Thông báo vàng "Chưa có tin hôm nay" | Mờ dần + nhích xuống 4px, 200ms |
+| Nút, hover | Nút nhấn co 0.97; hover đổi màu 120–160ms, bọc trong `@media (hover: hover) and (pointer: fine)` |
+
+- Không làm chuyển động cho: số đếm tin, tô vàng từ khóa, hover thẻ tin (chỉ đổi màu), cuộn.
+- `prefers-reduced-motion: reduce`: giữ mờ dần, bỏ mọi di chuyển (trượt, nhích, co khi nhấn, sóng khung xương, cuộn mượt).
 
 ## An toàn nội dung
 Dữ liệu từ Excel chỉ đưa vào trang bằng `textContent`. Link chỉ nhận `http(s)`, mở tab mới với `rel="noopener noreferrer"`.
