@@ -28,7 +28,10 @@
     <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-news"/></svg></span>
     <h1>Tra cứu tin công bố thông tin CTCK</h1>
   </div>
-  <p class="upd" id="cap-nhat">Đang tải dữ liệu…</p>
+  <div class="top-phai">
+    <p class="upd" id="cap-nhat">Đang tải dữ liệu…</p>
+    <button type="button" class="nut" id="bao-loi"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>Báo lỗi</span></button>
+  </div>
 </header>
 
 <main class="app">
@@ -52,13 +55,10 @@
     </div>
 
     <label class="nhan" for="tim-ct">Công ty</label>
-    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Gõ tên công ty…" autocomplete="off"></div>
+    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Tên hoặc mã, vd: vfs, Nhất Việt" autocomplete="off"></div>
     <div class="ds-ct" id="ds-ct" role="group" aria-label="Chọn công ty"></div>
 
     <button type="button" class="xoa" id="xoa-loc">Xóa tất cả bộ lọc</button>
-    <p class="chan">
-      <button type="button" class="lien-ket" id="bao-loi-khac">Báo lỗi khác</button>
-    </p>
   </aside>
 
   <section class="ds" aria-label="Danh sách tin">

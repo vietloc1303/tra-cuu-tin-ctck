@@ -1,6 +1,7 @@
 // Nối DOM với các hàm lọc trong loc.js. Mọi dữ liệu từ Excel chỉ đưa vào trang bằng textContent.
 import {
-  tachTu, chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN, boDau,
+  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy,
+  chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN,
 } from "./loc.js";
 import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
 import { WEB3FORMS_KEY } from "./cau_hinh.js";
@@ -9,10 +10,10 @@ const MOI_LAN = 100;
 const $ = (id) => document.getElementById(id);
 const el = {
   capNhat: $("cap-nhat"), td: $("td"), nd: $("nd"), tu: $("tu"), den: $("den"), nhanh: $("nhanh"),
-  timCt: $("tim-ct"), dsCt: $("ds-ct"), xoa: $("xoa-loc"), baoLoiKhac: $("bao-loi-khac"),
+  timCt: $("tim-ct"), dsCt: $("ds-ct"), xoa: $("xoa-loc"), baoLoi: $("bao-loi"),
   soTin: $("so-tin"), thongBao: $("thong-bao"), dsTin: $("ds-tin"), doc: $("doc"),
 };
-const S = { ds: [], dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false };
+const S = { ds: [], ma: {}, dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false };
 
 function rong() {
   return { tieuDe: "", noiDung: "", tu: "", den: "", congTy: [] };
@@ -35,18 +36,14 @@ function icon(ten) {
   svg.append(use);
   return svg;
 }
-function toSangVao(cha, text, cacTu) {
-  for (const doan of toSang(text, cacTu)) {
+function toSangVao(cha, text, cacMau) {
+  for (const doan of toSang(text, cacMau)) {
     cha.append(doan.hl ? tao("mark", "", doan.s) : document.createTextNode(doan.s));
   }
   return cha;
 }
 function laLink(u) {
   return /^https?:\/\//i.test(u || "");
-}
-// Nhãn gọn: bỏ tiền tố "Chứng khoán " (tên đầy đủ vẫn ở title)
-function tenGon(c) {
-  return c.replace(/^(Công ty )?(CP |Cổ phần )?Chứng khoán\s+/i, "") || c;
 }
 function nhanCongTy(c) {
   const e = tao("span", "co", tenGon(c));
@@ -63,13 +60,10 @@ function congNgay(d, soNgay) {
 }
 
 // ---------- trích nội dung: đoạn quanh từ khóa đầu tiên ----------
-function trich(tin, cacTu) {
+function trich(tin, cacMau) {
   const n = tin.n || "";
-  let dau = 0;
-  for (const w of cacTu) {
-    const i = tin._n.indexOf(w);
-    if (i !== -1) { dau = Math.max(0, i - 60); break; }
-  }
+  const i = viTriDau(n, cacMau);
+  const dau = i > 0 ? Math.max(0, i - 60) : 0;
   const s = n.slice(dau, dau + 260).replace(/\s+/g, " ").trim();
   return (dau > 0 ? "…" : "") + s;
 }
@@ -99,12 +93,12 @@ function veNhanh() {
 
 function veCongTy() {
   const dem = demCongTy(S.ds, S.boLoc);
-  const tim = tachTu(el.timCt.value);
+  const mau = tachCum(el.timCt.value);
   el.dsCt.replaceChildren();
   let co = 0;
-  for (const c of S.dsCongTy) {
+  for (const c of sapCongTy(S.dsCongTy, dem, S.boLoc.congTy)) {
     const chon = S.boLoc.congTy.includes(c);
-    if (tim.length && !chon && !tim.every((w) => boDau(c).includes(w))) continue;
+    if (mau.length && !chon && !khopCongTy(c, S.ma[c] || "", mau)) continue;
     const so = dem.get(c) || 0;
     const nhan = tao("label", "ct" + (so ? "" : " rong"));
     const hop = tao("input");
@@ -135,8 +129,8 @@ function veDanhSach() {
     el.dsTin.append(t);
     return;
   }
-  const tuTd = tachTu(S.boLoc.tieuDe);
-  const tuNd = tachTu(S.boLoc.noiDung);
+  const tuTd = tachCum(S.boLoc.tieuDe);
+  const tuNd = tachCum(S.boLoc.noiDung);
   for (const [i, tin] of kq.slice(0, S.soHien).entries()) {
     const b = tao("button", "tin");
     b.type = "button";
@@ -171,8 +165,8 @@ function veDoc() {
   if (!tin) return;
   const dau = tao("div", "dau");
   dau.append(nhanCongTy(tin.c), tao("span", "", "Ngày đăng " + ngayVN(tin.d)));
-  el.doc.append(dau, toSangVao(tao("h2"), tin.t, tachTu(S.boLoc.tieuDe)));
-  el.doc.append(toSangVao(tao("div", "than"), tin.n || "(Không có nội dung)", tachTu(S.boLoc.noiDung)));
+  el.doc.append(dau, toSangVao(tao("h2"), tin.t, tachCum(S.boLoc.tieuDe)));
+  el.doc.append(toSangVao(tao("div", "than"), tin.n || "(Không có nội dung)", tachCum(S.boLoc.noiDung)));
 
   const tep = tin.f.filter(laLink);
   if (tep.length) {
@@ -367,7 +361,7 @@ function ganSuKien() {
     capNhat();
   });
   el.xoa.addEventListener("click", xoaLoc);
-  el.baoLoiKhac.addEventListener("click", () => moBaoLoi(null));
+  el.baoLoi.addEventListener("click", () => moBaoLoi(null));
   el.dsTin.addEventListener("click", (e) => {
     const b = e.target.closest("button.tin");
     if (!b) return;
@@ -429,6 +423,7 @@ async function khoiDong() {
     veLoiTai();
     return;
   }
+  S.ma = du.ma && typeof du.ma === "object" ? du.ma : {};
   S.ds = chuanBi(Array.isArray(du.tin) ? du.tin : []);
   for (const t of S.ds) if (!Array.isArray(t.f)) t.f = [];
   S.dsCongTy = [...new Set(S.ds.map((t) => t.c))].sort((a, b) => tenGon(a).localeCompare(tenGon(b), "vi"));

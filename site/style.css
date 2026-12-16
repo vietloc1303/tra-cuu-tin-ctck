@@ -49,6 +49,7 @@ mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px
 .brand h1 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--pd); letter-spacing: -0.01em; }
 .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--p); color: #fff; display: grid; place-items: center; }
 .logo .ic { width: 18px; height: 18px; }
+.top-phai { display: flex; align-items: center; gap: 14px; }
 .upd { margin: 0; color: var(--mu); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 /* Bố cục 3 cột */
