@@ -2,6 +2,8 @@
 import {
   tachTu, chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN, boDau,
 } from "./loc.js";
+import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
+import { WEB3FORMS_KEY } from "./cau_hinh.js";
 
 const MOI_LAN = 100;
 const $ = (id) => document.getElementById(id);
@@ -201,13 +203,105 @@ function veDoc() {
   bao.append(icon("alert"), tao("span", "", "Báo lỗi tin này"));
   bao.addEventListener("click", () => moBaoLoi(tin));
   hd.append(bao);
-  el.doc.append(hd, tao("p", "nguon", "Nguồn: website các công ty chứng khoán, chỉ để tham khảo."));
+  el.doc.append(hd, tao("div", "vung-bao-loi"), tao("p", "nguon", "Nguồn: website các công ty chứng khoán, chỉ để tham khảo."));
   el.doc.scrollTop = 0;
 }
 
-// Báo lỗi: Task 5 thay bằng form thật.
-function moBaoLoi(tin) { // eslint-disable-line no-unused-vars
-  alert("Chức năng báo lỗi đang làm");
+// ---------- báo lỗi: form mở ngay trong khung đọc (không dùng hộp nổi) ----------
+function taoFormBaoLoi(tin, dong) {
+  const f = tao("form", "form-bao-loi");
+  f.noValidate = true;
+  f.append(tao("h3", "", tin ? "Báo lỗi tin này" : "Báo lỗi khác"));
+  if (tin) {
+    const ve = tao("p", "ve-tin");
+    ve.append(nhanCongTy(tin.c), document.createTextNode(" " + ngayVN(tin.d) + " · " + tin.t));
+    f.append(ve);
+  }
+  const nhom = tao("fieldset", "loai");
+  nhom.append(tao("legend", "", "Lỗi ở"));
+  for (const loai of LOAI_LOI) {
+    const nhan = tao("label", "chon-loai");
+    const r = tao("input");
+    r.type = "radio";
+    r.name = "loai";
+    r.value = loai;
+    nhan.append(r, tao("span", "", loai));
+    nhom.append(nhan);
+  }
+  const moTa = tao("textarea");
+  moTa.name = "mo_ta";
+  moTa.rows = 4;
+  moTa.maxLength = 2000;
+  moTa.placeholder = "Lỗi cụ thể là gì? Thông tin đúng là gì (nếu bạn biết)?";
+  const nhanMoTa = tao("label", "nhan-o", "Mô tả lỗi");
+  nhanMoTa.append(moTa);
+  const email = tao("input");
+  email.type = "email";
+  email.name = "email";
+  email.autocomplete = "email";
+  email.placeholder = "Để chúng tôi hồi âm khi cần";
+  const nhanEmail = tao("label", "nhan-o", "Email của bạn (không bắt buộc)");
+  nhanEmail.append(email);
+  const bay = tao("input", "bay"); // ô bẫy chống spam, người thật không thấy
+  bay.type = "checkbox";
+  bay.name = "botcheck";
+  bay.tabIndex = -1;
+  bay.setAttribute("aria-hidden", "true");
+  const tb = tao("p", "tb-gui");
+  tb.setAttribute("role", "status");
+  const nutGui = tao("button", "nut chinh", "Gửi báo lỗi");
+  nutGui.type = "submit";
+  const huy = tao("button", "nut", "Hủy");
+  huy.type = "button";
+  huy.addEventListener("click", dong);
+  const nut = tao("div", "nut-form");
+  nut.append(nutGui, huy);
+  f.append(nhom, nhanMoTa, nhanEmail, bay, nut, tb);
+
+  if (!WEB3FORMS_KEY) {
+    nutGui.disabled = true;
+    tb.textContent = "Chức năng báo lỗi chưa được cấu hình.";
+  }
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const du = { loai: f.loai.value, moTa: moTa.value, email: email.value };
+    const loi = kiemTra(du);
+    tb.className = "tb-gui";
+    if (loi) { tb.textContent = loi; tb.classList.add("loi"); return; }
+    nutGui.disabled = true;
+    nutGui.textContent = "Đang gửi…";
+    const kq = await gui(taoPayload({ key: WEB3FORMS_KEY, tin, ...du, botcheck: bay.checked }));
+    nutGui.disabled = false;
+    nutGui.textContent = "Gửi báo lỗi";
+    tb.textContent = kq.thongBao;
+    tb.classList.add(kq.ok ? "thanh-cong" : "loi");
+    if (kq.ok) {
+      f.reset();
+      setTimeout(() => { if (f.isConnected) dong(); }, 2500);
+    }
+  });
+  return f;
+}
+
+function moBaoLoi(tin) {
+  if (tin) {
+    const vung = el.doc.querySelector(".vung-bao-loi");
+    if (!vung) return;
+    if (vung.firstChild) { vung.firstChild.querySelector("input")?.focus(); return; }
+    const f = taoFormBaoLoi(tin, () => vung.replaceChildren());
+    vung.append(f);
+    f.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    f.querySelector("input").focus({ preventScroll: true });
+    return;
+  }
+  el.doc.replaceChildren();
+  const lai = tao("button", "nut quay-lai", "← Quay lại tin");
+  lai.type = "button";
+  lai.addEventListener("click", veDoc);
+  const f = taoFormBaoLoi(null, veDoc);
+  el.doc.append(lai, f);
+  el.doc.scrollTop = 0;
+  f.querySelector("input").focus();
 }
 
 // ---------- lọc lại ----------

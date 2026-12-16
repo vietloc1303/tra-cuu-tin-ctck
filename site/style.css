@@ -33,7 +33,7 @@ body {
   scrollbar-width: thin;
 }
 ::selection { background: #cfe1f7; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 6px; }
 [hidden] { display: none !important; }
@@ -170,3 +170,26 @@ button:active { transform: scale(0.97); }
   .ds-ct { max-height: 240px; }
   .ds { border-right: 0; }
 }
+
+/* Form báo lỗi (trong khung đọc) */
+.form-bao-loi { margin-top: 18px; max-width: 72ch; padding: 18px 20px; border: 1px solid var(--bd); border-radius: 12px; background: var(--nen2); box-shadow: var(--bong); }
+.form-bao-loi h3 { margin: 0 0 6px; font-size: 0.875rem; }
+.ve-tin { margin: 0 0 12px; color: var(--mu); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loai { border: 0; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.loai legend { padding: 0; margin-bottom: 6px; font-size: 0.75rem; font-weight: 600; color: var(--mu); }
+.chon-loai { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--bd); border-radius: 999px; background: #fff; font-size: 0.75rem; cursor: pointer; transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.chon-loai:hover { border-color: var(--pv); }
+.chon-loai:has(input:checked) { border-color: var(--p); background: var(--pl); color: var(--pd); }
+.chon-loai input { margin: 0; }
+.nhan-o { display: block; margin-bottom: 12px; font-size: 0.75rem; font-weight: 600; color: var(--mu); }
+.nhan-o textarea, .nhan-o input { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--bd); border-radius: var(--r); background: #fff; color: var(--tx); font-weight: 400; font-size: 0.8125rem; resize: vertical; transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out); }
+.nhan-o textarea:focus, .nhan-o input:focus { outline: 0; border-color: var(--p); box-shadow: 0 0 0 3px rgba(11, 92, 173, 0.12); }
+.bay { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.nut-form { display: flex; gap: 8px; }
+.nut.chinh { background: var(--p); border-color: var(--p); color: #fff; font-weight: 600; }
+.nut.chinh:hover { background: var(--pd); border-color: var(--pd); }
+.nut:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.tb-gui { margin: 10px 0 0; font-size: 0.75rem; color: var(--mu); min-height: 1em; }
+.tb-gui.loi { color: var(--loi); }
+.tb-gui.thanh-cong { color: var(--ok); font-weight: 600; }
+.quay-lai { color: var(--mu); }
