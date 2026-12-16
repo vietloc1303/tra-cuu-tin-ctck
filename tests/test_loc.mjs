@@ -127,6 +127,49 @@ ok(() => {
   assert.equal(viTriDau("abc", tachCum("x")), -1);
 }, "viTriDau");
 
+ok(() => {
+  assert.equal(T("Uỷ ban chứng khoán", "ủy ban"), true);
+  assert.equal(T("ủy ban chứng khoán", "ủy ban"), true);
+  assert.equal(T("ủy quyền", "uỷ quyền"), true);
+  assert.equal(T("hoà giải", "hòa"), true);
+  assert.equal(T("hóa đơn", "hoá"), true);
+  assert.equal(T("khoẻ mạnh", "khỏe"), true);
+  assert.equal(T("thuỷ sản", "thủy"), true);
+  assert.equal(T("thủy sản", "thuỷ"), true);
+  assert.equal(T("đá quý", "quý"), true);
+  assert.equal(T("hoan nghênh", "hoàn"), false);
+  assert.equal(T("hòan", "hoàn"), false);
+  assert.equal(T("hoàn thành", "hoàn"), true);
+  assert.equal(T("khuyến mãi", "khuyến"), true);
+  assert.deepEqual(toSang("Thông báo Uỷ ban", tachCum("ủy ban")).filter((x) => x.hl).map((x) => x.s), ["Uỷ ban"]);
+}, "dấu kiểu cũ/mới: òa↔oà, òe↔oè, ủy↔uỷ (không áp dụng khi có phụ âm cuối hoặc 'qu')");
+ok(() => {
+  assert.equal(T("ngân hàng anh", "an"), false);
+  assert.equal(T("ĐỢT 1", "dot"), true);
+  const ds = chuanBi([
+    { d: "", c: "X", t: "Thông báo giải chấp cổ phiếu", n: "", f: [], l: "1" },
+    { d: "", c: "X", t: "Thông báo giải chấp", n: "", f: [], l: "2" },
+    { d: "", c: "X", t: "cổ phiếu giải thể", n: "", f: [], l: "3" },
+  ]);
+  assert.deepEqual(loc(ds, bl({ tieuDe: "giải chấp, cổ phiếu" })).map((t) => t.l), ["1"]);
+  assert.deepEqual(loc(ds, bl({ tieuDe: "co phieu,thong bao" })).map((t) => t.l), ["1"]);
+}, "biên phía sau; ĐỢT/dot; loc() nhiều cụm có dấu phẩy");
+ok(() => {
+  assert.equal(tachCum("1,5 tỷ").length, 1);
+  assert.equal(T("Giá trị 1,5 tỷ đồng", "1,5 tỷ"), true);
+  assert.equal(T("1 5 tỷ", "1,5 tỷ"), false);
+  assert.equal(tachCum("giải chấp, cổ phiếu").length, 2);
+  assert.equal(tachCum("1,2,3").length, 1);
+  assert.equal(tachCum("năm 2026,1").length, 1);
+  assert.equal(tachCum("a, 1").length, 2);
+}, "tachCum: dấu phẩy giữa hai chữ số không tách cụm");
+ok(() => {
+  for (const m of tachCum("giải chấp, ky")) assert.ok(!m.source.includes("(?<"), "không dùng lookbehind");
+  assert.deepEqual(toSang("ky ky", tachCum("ky")).filter((x) => x.hl).map((x) => x.s), ["ky", "ky"]);
+  assert.equal(viTriDau("x ký", tachCum("ky")), 2);
+  assert.equal(viTriDau("ký", tachCum("ky")), 0);
+}, "mẫu không lookbehind (Safari cũ), vị trí khớp đúng");
+
 ok(() => assert.equal(tenTep("https://x/upload/Thong%20bao_signed.pdf"), "Thong bao_signed.pdf"), "tenTep giải mã tên tệp");
 ok(() => assert.equal(tenTep("https://x/%E0%A4%A"), "%E0%A4%A"), "tenTep mã lỗi -> giữ nguyên");
 ok(() => assert.equal(tenTep("https://x/"), "Tệp đính kèm"), "tenTep rỗng -> 'Tệp đính kèm'");

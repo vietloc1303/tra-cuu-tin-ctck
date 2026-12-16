@@ -33,23 +33,56 @@ const _BIEN_THE = {
 };
 const _thoat = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// 1 tiếng -> mẫu regex: có dấu thì khớp đúng chữ; không dấu thì khớp mọi biến thể dấu.
+// Dấu thanh (dạng tách NFD): huyền, sắc, hỏi, ngã, nặng
+const _THANH = /^[\u0300\u0301\u0309\u0303\u0323]$/;
+// Tiếng kết thúc bằng oa/oe/uy (không phụ âm cuối, uy không sau "q") -> thêm kiểu đặt dấu còn lại:
+// "hòa" <-> "hoà", "khỏe" <-> "khoẻ", "ủy" <-> "uỷ". "hoàn", "khuyến", "quý" giữ nguyên.
+function _cacKieuDau(t) {
+  const ky = [...t];
+  const n = ky.length;
+  if (n < 2) return [t];
+  const [b1, d1] = _tach(ky[n - 2]);
+  const [b2, d2] = _tach(ky[n - 1]);
+  const cap = b1 + b2;
+  if (cap !== "oa" && cap !== "oe" && cap !== "uy") return [t];
+  if (cap === "uy" && ky[n - 3] === "q") return [t];
+  if (!!d1 === !!d2) return [t]; // không có dấu thanh, hoặc dấu lạ
+  const dau = d1 || d2;
+  const moi = d1 ? b1 + (b2 + dau).normalize("NFC") : (b1 + dau).normalize("NFC") + b2;
+  return [t, ky.slice(0, n - 2).join("") + moi];
+}
+// 1 ký tự -> [chữ gốc không dấu, dấu thanh hoặc ""]; có dấu khác (mũ, móc, trăng) -> chữ gốc lạ
+function _tach(ch) {
+  const nfd = ch.normalize("NFD");
+  const dau = nfd.slice(1);
+  if (dau && !_THANH.test(dau)) return [ch, ""];
+  return [nfd[0], dau];
+}
+
+// 1 tiếng -> mẫu regex: có dấu thì khớp đúng chữ (kể cả kiểu đặt dấu cũ/mới); không dấu thì khớp mọi biến thể dấu.
 function _mauTieng(t) {
-  if (boDau(t) !== t) return _thoat(t);
+  if (boDau(t) !== t) {
+    const ds = _cacKieuDau(t);
+    return ds.length === 1 ? _thoat(t) : "(?:" + ds.map(_thoat).join("|") + ")";
+  }
   let r = "";
   for (const ch of t) r += _BIEN_THE[ch] ? "[" + _BIEN_THE[ch] + "]" : _thoat(ch);
   return r;
 }
 
 const _boNho = new Map();
+const _PHAY_SO = "\uE000"; // ký tự tạm thay dấu phẩy giữa hai chữ số ("1,5 tỷ" là 1 cụm)
 // "a b, c" -> [regex cụm "a b", regex cụm "c"]. Mỗi cụm khớp liền, nguyên tiếng.
+// Không dùng lookbehind (Safari < 16.4 báo lỗi cú pháp): nhóm 1 = đầu chuỗi hoặc ký tự ngăn cách,
+// nhóm 2 = cụm. Vị trí cụm = r.index + r[1].length.
 export function tachCum(s) {
   const khoa = s || "";
   let kq = _boNho.get(khoa);
   if (kq) return kq;
-  kq = khoa.normalize("NFC").split(",").map((c) => c.toLowerCase().split(/\s+/).filter(Boolean))
+  kq = khoa.normalize("NFC").replace(/(\d),(?=\d)/g, "$1" + _PHAY_SO).split(",")
+    .map((c) => c.replaceAll(_PHAY_SO, ",").toLowerCase().split(/\s+/).filter(Boolean))
     .filter((c) => c.length)
-    .map((c) => new RegExp("(?<![\\p{L}\\p{N}])" + c.map(_mauTieng).join("\\s+") + "(?![\\p{L}\\p{N}])", "giu"));
+    .map((c) => new RegExp("(^|[^\\p{L}\\p{N}])(" + c.map(_mauTieng).join("\\s+") + ")(?![\\p{L}\\p{N}])", "giu"));
   _boNho.set(khoa, kq);
   return kq;
 }
@@ -62,7 +95,7 @@ export function viTriDau(text, cacMau) {
   for (const m of cacMau) {
     m.lastIndex = 0;
     const r = m.exec(text);
-    if (r) return r.index;
+    if (r) return r.index + r[1].length;
   }
   return -1;
 }
@@ -147,7 +180,10 @@ export function toSang(text, cacMau) {
   const danh = new Uint8Array(text.length);
   for (const m of cacMau) {
     m.lastIndex = 0; // matchAll chép lastIndex từ mẫu dùng chung
-    for (const r of text.matchAll(m)) danh.fill(1, r.index, r.index + r[0].length);
+    for (const r of text.matchAll(m)) {
+      const dau = r.index + r[1].length; // bỏ ký tự ngăn cách đứng trước cụm
+      danh.fill(1, dau, dau + r[2].length);
+    }
   }
   const kq = [];
   let dau = 0;
