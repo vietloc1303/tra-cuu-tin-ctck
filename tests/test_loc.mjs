@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   boDau, tachCum, coDuCum, viTriDau, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
-  docURL, ghiURL, toSang, tenTep, ngayVN,
+  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy,
 } from "../site/loc.js";
 
 let passed = 0;
@@ -132,5 +132,24 @@ ok(() => assert.equal(tenTep("https://x/%E0%A4%A"), "%E0%A4%A"), "tenTep mã l�
 ok(() => assert.equal(tenTep("https://x/"), "Tệp đính kèm"), "tenTep rỗng -> 'Tệp đính kèm'");
 ok(() => assert.equal(ngayVN("2026-12-15"), "15/12/2026"), "ngayVN");
 ok(() => assert.equal(ngayVN(""), "Không rõ ngày"), "ngayVN rỗng");
+
+ok(() => {
+  assert.equal(khopCongTy("Chứng khoán Nhất Việt", "vfs", tachCum("vfs")), true);
+  assert.equal(khopCongTy("Chứng khoán Nhất Việt", "vfs", tachCum("nhat viet")), true);
+  assert.equal(khopCongTy("Chứng khoán Nhất Việt", "vfs", tachCum("Nhất Việt")), true);
+  assert.equal(khopCongTy("Chứng khoán Nhất Việt", "vfs", tachCum("vf")), false);
+  assert.equal(khopCongTy("Chứng khoán Nhất Việt", "", tachCum("viet")), true);
+  assert.equal(khopCongTy("Chứng khoán Vietcap (VCI)", "vietcap", tachCum("vci")), true);
+  assert.equal(khopCongTy("X", "", []), true);
+  assert.equal(tenGon("Công ty CP Chứng khoán Nhất Việt"), "Nhất Việt");
+}, "khopCongTy, tenGon");
+ok(() => {
+  const dem = new Map([["Chứng khoán B", 2], ["Chứng khoán C", 5], ["Chứng khoán A", 2]]);
+  const ds = ["Chứng khoán A", "Chứng khoán B", "Chứng khoán C", "Chứng khoán D", "Chứng khoán Đ"];
+  const goc = [...ds];
+  assert.deepEqual(sapCongTy(ds, dem, ["Chứng khoán D"]),
+    ["Chứng khoán D", "Chứng khoán C", "Chứng khoán A", "Chứng khoán B", "Chứng khoán Đ"]);
+  assert.deepEqual(ds, goc);
+}, "sapCongTy");
 
 console.log(`Tất cả ${passed} kiểm tra OK`);

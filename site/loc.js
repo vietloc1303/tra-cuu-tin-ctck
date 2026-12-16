@@ -180,3 +180,31 @@ export function ngayVN(d) {
   const [y, m, n] = d.split("-");
   return `${n}/${m}/${y}`;
 }
+
+// Nhãn gọn: bỏ tiền tố "Chứng khoán " (tên đầy đủ vẫn ở title)
+export function tenGon(c) {
+  return c.replace(/^(Công ty )?(CP |Cổ phần )?Chứng khoán\s+/i, "") || c;
+}
+
+// Mỗi cụm phải khớp tên HOẶC mã công ty. Không có cụm -> true.
+export function khopCongTy(ten, ma, cacMau) {
+  const tenNfc = _nfc(ten);
+  const maNfc = _nfc(ma);
+  return cacMau.every((m) => {
+    m.lastIndex = 0;
+    if (m.test(tenNfc)) return true;
+    m.lastIndex = 0;
+    return maNfc !== "" && m.test(maNfc);
+  });
+}
+
+// Đang chọn trước, rồi nhiều tin trước, cùng số tin thì theo tên. Không đổi mảng vào.
+export function sapCongTy(ds, dem, chon) {
+  return [...ds].sort((a, b) => {
+    const ca = chon.includes(a) ? 0 : 1;
+    const cb = chon.includes(b) ? 0 : 1;
+    if (ca !== cb) return ca - cb;
+    const d = (dem.get(b) || 0) - (dem.get(a) || 0);
+    return d || tenGon(a).localeCompare(tenGon(b), "vi");
+  });
+}
