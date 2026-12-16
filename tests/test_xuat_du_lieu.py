@@ -110,7 +110,38 @@ def test_cli():
         check(r.returncode == 1, "không có file Excel nào -> exit 1")
 
 
+def chay_cli(td: Path):
+    ra = td / "ra" / "data.json"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/xuat_du_lieu.py"), str(td), str(ra)],
+                       capture_output=True, text=True)
+    return r, ra
+
+
+def test_ma():
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        du_lieu_mau(td)
+        r, ra = chay_cli(td)
+        check(r.returncode == 0 and json.loads(ra.read_text(encoding="utf-8"))["ma"] == {},
+              "không có cong_ty.json -> ma = {}")
+        cf = td / "cong_ty.json"
+        cf.write_text(json.dumps({"Chứng khoán A": "aa"}, ensure_ascii=False), encoding="utf-8")
+        r, ra = chay_cli(td)
+        check(json.loads(ra.read_text(encoding="utf-8"))["ma"] == {"Chứng khoán A": "aa"}, "file hợp lệ -> ma đúng")
+        for xau in ["[1,2]", "{hong", "\"chuoi\""]:
+            cf.write_text(xau, encoding="utf-8")
+            r, ra = chay_cli(td)
+            check(r.returncode == 0 and json.loads(ra.read_text(encoding="utf-8"))["ma"] == {},
+                  f"cong_ty.json {xau!r} -> ma = {{}}, CLI vẫn thành công")
+            check("cong_ty.json" in r.stderr, "có cảnh báo ra stderr")
+        cf.write_text(json.dumps({"A": "aa", "B": 5, "C": None, "D": "dd"}), encoding="utf-8")
+        r, ra = chay_cli(td)
+        check(json.loads(ra.read_text(encoding="utf-8"))["ma"] == {"A": "aa", "D": "dd"},
+              "giá trị không phải chuỗi -> chỉ giữ cặp chuỗi")
+
+
 if __name__ == "__main__":
+    test_ma()
     test_gop()
     test_nfc()
     test_sai_tieu_de()

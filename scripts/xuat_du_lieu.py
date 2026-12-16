@@ -89,6 +89,25 @@ def gop(cac_file: list) -> dict:
     }
 
 
+def doc_ma(thu_muc: Path) -> dict:
+    """Đọc cong_ty.json (tên công ty -> id). Thiếu/hỏng -> {} (web vẫn chạy, chỉ tìm theo tên)."""
+    f = thu_muc / "cong_ty.json"
+    if not f.is_file():
+        return {}
+    try:
+        du = json.loads(f.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as e:
+        print(f"Cảnh báo: bỏ qua {f.name}: {e}", file=sys.stderr)
+        return {}
+    if not isinstance(du, dict):
+        print(f"Cảnh báo: bỏ qua {f.name}: không phải object", file=sys.stderr)
+        return {}
+    kq = {_chu(k): _chu(v) for k, v in du.items() if isinstance(k, str) and isinstance(v, str)}
+    if len(kq) != len(du):
+        print(f"Cảnh báo: {f.name} có cặp không phải chuỗi, đã bỏ", file=sys.stderr)
+    return kq
+
+
 def main(argv: list) -> int:
     if len(argv) != 2:
         print("Cách dùng: python3 scripts/xuat_du_lieu.py <thu_muc_data> <file_ra>", file=sys.stderr)
@@ -99,6 +118,7 @@ def main(argv: list) -> int:
         print(f"Lỗi: không có file tin_*.xlsx nào trong {thu_muc}", file=sys.stderr)
         return 1
     kq = gop(cac_file)
+    kq["ma"] = doc_ma(thu_muc)
     ra.parent.mkdir(parents=True, exist_ok=True)
     ra.write_text(json.dumps(kq, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Đã xuất {len(kq['tin'])} tin từ {len(cac_file)} file -> {ra}")
