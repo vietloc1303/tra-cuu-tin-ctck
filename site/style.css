@@ -21,7 +21,6 @@
   color-scheme: light;
   accent-color: var(--p);
 }
-/* Hover luôn bọc trong @media (hover: hover) and (pointer: fine): máy cảm ứng chạm vào sẽ dính hover */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
@@ -44,14 +43,14 @@ mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px
 
 /* Thanh trên */
 .top {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   padding: 12px 22px; background: #fff; border-bottom: 1px solid var(--bd); flex: none;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand h1 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--pd); letter-spacing: -0.01em; }
 .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--p); color: #fff; display: grid; place-items: center; }
 .logo .ic { width: 18px; height: 18px; }
-.top-phai { display: flex; align-items: center; gap: 14px; }
+.top-phai { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .upd { margin: 0; color: var(--mu); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 /* Bố cục 3 cột */
@@ -67,6 +66,7 @@ mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px
   background: #fff; border: 1px solid var(--bd); border-radius: var(--r); color: var(--mu);
   transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
 }
+/* Hover luôn bọc trong @media (hover: hover) and (pointer: fine): máy cảm ứng chạm vào sẽ dính hover */
 @media (hover: hover) and (pointer: fine) { .o:hover { border-color: #cbd6e6; } }
 .o:focus-within { border-color: var(--p); box-shadow: 0 0 0 3px rgba(11, 92, 173, 0.12); }
 .o input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tx); font-size: 0.8125rem; }
@@ -183,6 +183,9 @@ button:active { transform: scale(0.97); }
 }
 /* Mở: mờ dần + trượt xuống 8px; đóng: app.js mờ đi 150ms */
 @starting-style { .form-bao-loi { opacity: 0; transform: translateY(-8px); } }
+.form-bao-loi.dang-dong { pointer-events: none; }
+/* Mở bằng bàn phím (Enter/phím cách): hiện ngay, không chuyển động */
+.form-bao-loi.tuc-thi { transition: none; animation: none; }
 .form-bao-loi h3 { margin: 0 0 6px; font-size: 0.875rem; }
 .ve-tin { margin: 0 0 12px; color: var(--mu); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loai { border: 0; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
