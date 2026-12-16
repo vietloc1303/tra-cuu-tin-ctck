@@ -1,6 +1,6 @@
 # Tra cứu tin công bố thông tin CTCK
 
-Trang web tĩnh (GitHub Pages) để tra cứu tin "công bố thông tin" của các công ty chứng khoán.
+Trang web tĩnh để tra cứu tin "công bố thông tin" của các công ty chứng khoán.
 Dữ liệu: các file `data/tin_YYYY-MM.xlsx`. Nguồn: website các công ty chứng khoán, chỉ để tham khảo.
 
 ## Cập nhật dữ liệu (mỗi ngày)
@@ -9,7 +9,10 @@ Dữ liệu: các file `data/tin_YYYY-MM.xlsx`. Nguồn: website các công ty c
 python3 day_du_lieu.py
 ```
 Lệnh chép các file `tin_YYYY-MM.xlsx` sang `data/` của repo này, commit và push.
-GitHub Actions (`.github/workflows/dang-trang.yml`) tự chạy test, tạo `site/data.json` và đăng trang sau khoảng 1–2 phút.
+Cloudflare Pages (dự án `tinctck`) tự dựng lại trang sau khoảng 1–2 phút: chạy
+`python3 -m pip install openpyxl==3.1.5 && python3 scripts/xuat_du_lieu.py data site/data.json`, đăng thư mục `site/`
+(biến môi trường `PYTHON_VERSION=3.12`). GitHub Actions (`.github/workflows/kiem-tra.yml`) chạy test song song;
+test lỗi thì GitHub gửi mail báo, nhưng không chặn Cloudflare đăng trang.
 
 ## Chạy test
 ```bash

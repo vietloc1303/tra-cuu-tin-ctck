@@ -1,0 +1,31 @@
+# Mỗi lần push lên main: chạy test và thử xuất dữ liệu (để phát hiện lỗi).
+# Trang web do Cloudflare Pages (dự án tinctck) tự dựng và đăng từ repo này, không đăng ở đây.
+name: Kiem tra
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl==3.1.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Chạy test
+        run: |
+          python tests/test_xuat_du_lieu.py
+          node tests/test_loc.mjs
+          node tests/test_bao_loi.mjs
+      - name: Thử xuất dữ liệu
+        run: python scripts/xuat_du_lieu.py data site/data.json
