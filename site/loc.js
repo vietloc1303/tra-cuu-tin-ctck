@@ -22,29 +22,61 @@ export function boDau(s) {
   return out;
 }
 
-export function tachTu(s) {
-  return boDau((s || "").normalize("NFC")).split(/\s+/).filter(Boolean);
+const _BIEN_THE = {
+  a: "aàáảãạăằắẳẵặâầấẩẫậ",
+  e: "eèéẻẽẹêềếểễệ",
+  i: "iìíỉĩị",
+  o: "oòóỏõọôồốổỗộơờớởỡợ",
+  u: "uùúủũụưừứửữự",
+  y: "yỳýỷỹỵ",
+  d: "dđ",
+};
+const _thoat = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// 1 tiếng -> mẫu regex: có dấu thì khớp đúng chữ; không dấu thì khớp mọi biến thể dấu.
+function _mauTieng(t) {
+  if (boDau(t) !== t) return _thoat(t);
+  let r = "";
+  for (const ch of t) r += _BIEN_THE[ch] ? "[" + _BIEN_THE[ch] + "]" : _thoat(ch);
+  return r;
 }
 
-// Gọi 1 lần lúc tải: đưa chữ về NFC (boDau cần NFC để giữ độ dài), thêm bản đã bỏ dấu.
+const _boNho = new Map();
+// "a b, c" -> [regex cụm "a b", regex cụm "c"]. Mỗi cụm khớp liền, nguyên tiếng.
+export function tachCum(s) {
+  const khoa = s || "";
+  let kq = _boNho.get(khoa);
+  if (kq) return kq;
+  kq = khoa.normalize("NFC").split(",").map((c) => c.toLowerCase().split(/\s+/).filter(Boolean))
+    .filter((c) => c.length)
+    .map((c) => new RegExp("(?<![\\p{L}\\p{N}])" + c.map(_mauTieng).join("\\s+") + "(?![\\p{L}\\p{N}])", "giu"));
+  _boNho.set(khoa, kq);
+  return kq;
+}
+
+export function coDuCum(text, cacMau) {
+  return cacMau.every((m) => { m.lastIndex = 0; return m.test(text); });
+}
+
+export function viTriDau(text, cacMau) {
+  for (const m of cacMau) {
+    m.lastIndex = 0;
+    const r = m.exec(text);
+    if (r) return r.index;
+  }
+  return -1;
+}
+
+// Gọi 1 lần lúc tải: đưa chữ về NFC.
 const _nfc = (s) => (s || "").normalize("NFC");
 export function chuanBi(ds) {
-  return ds.map((x) => {
-    const t = { ...x, c: _nfc(x.c), t: _nfc(x.t), n: _nfc(x.n) };
-    t._t = boDau(t.t);
-    t._n = boDau(t.n);
-    return t;
-  });
-}
-
-function _chuaDu(chuoi, cacTu) {
-  return cacTu.every((w) => chuoi.includes(w));
+  return ds.map((x) => ({ ...x, c: _nfc(x.c), t: _nfc(x.t), n: _nfc(x.n) }));
 }
 
 // boLoc: {tieuDe, noiDung, tu, den, congTy[]}. Mọi bộ lọc kết hợp bằng VÀ.
 export function khop(tin, boLoc, boQuaCongTy = false) {
-  if (!_chuaDu(tin._t, tachTu(boLoc.tieuDe))) return false;
-  if (!_chuaDu(tin._n, tachTu(boLoc.noiDung))) return false;
+  if (!coDuCum(tin.t, tachCum(boLoc.tieuDe))) return false;
+  if (!coDuCum(tin.n, tachCum(boLoc.noiDung))) return false;
   if (boLoc.tu || boLoc.den) {
     if (!tin.d) return false;
     if (boLoc.tu && tin.d < boLoc.tu) return false;
@@ -109,18 +141,13 @@ export function ghiURL(boLoc) {
   return p.toString();
 }
 
-// Chia text thành đoạn để tô sáng các từ khóa (không phân biệt dấu). Nối các s lại = text.
-export function toSang(text, cacTu) {
-  const tu = cacTu.map((w) => boDau(w)).filter(Boolean);
-  if (!text || !tu.length) return [{ s: text, hl: false }];
-  const goc = boDau(text);
+// Chia text thành đoạn để tô sáng các cụm khớp. Nối các s lại = text.
+export function toSang(text, cacMau) {
+  if (!text || !cacMau.length) return [{ s: text, hl: false }];
   const danh = new Uint8Array(text.length);
-  for (const w of tu) {
-    let i = goc.indexOf(w);
-    while (i !== -1) {
-      danh.fill(1, i, i + w.length);
-      i = goc.indexOf(w, i + 1);
-    }
+  for (const m of cacMau) {
+    m.lastIndex = 0; // matchAll chép lastIndex từ mẫu dùng chung
+    for (const r of text.matchAll(m)) danh.fill(1, r.index, r.index + r[0].length);
   }
   const kq = [];
   let dau = 0;

@@ -1,7 +1,7 @@
 // Kiểm thử hàm lọc/tìm:  node tests/test_loc.mjs
 import assert from "node:assert/strict";
 import {
-  boDau, tachTu, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
+  boDau, tachCum, coDuCum, viTriDau, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
   docURL, ghiURL, toSang, tenTep, ngayVN,
 } from "../site/loc.js";
 
@@ -23,7 +23,6 @@ const bl = (x) => ({ ...RONG, ...x });
 
 ok(() => assert.equal(boDau("Trái Phiếu ĐỢT 1"), "trai phieu dot 1"), "boDau: bỏ dấu, chữ thường, đ -> d");
 ok(() => { const x = "Chứng khoán Đông Á"; assert.equal(boDau(x).length, x.length); }, "boDau giữ nguyên độ dài");
-ok(() => assert.deepEqual(tachTu("  TRAI  phieu "), ["trai", "phieu"]), "tachTu bỏ khoảng trắng thừa");
 ok(() => {
   const nfd = "Thị trường chứng khoán".normalize("NFD");
   const ds = chuanBi([{ d: "2026-12-15", c: "X", t: nfd, n: nfd, f: [], l: "" }]);
@@ -31,11 +30,12 @@ ok(() => {
   assert.equal(loc(ds, bl({ noiDung: "trường".normalize("NFD") })).length, 1);
   assert.equal(loc(ds, bl({ tieuDe: "trường" })).length, 1);
   assert.equal(ds[0].t, "Thị trường chứng khoán", "chuanBi đưa về NFC");
-  assert.deepEqual(toSang(ds[0].t, ["truong"]).filter((x) => x.hl).map((x) => x.s), ["trường"]);
+  assert.deepEqual(toSang(ds[0].t, tachCum("truong")).filter((x) => x.hl).map((x) => x.s), ["trường"]);
 }, "chữ lưu dạng tách dấu (NFD) vẫn tìm và tô sáng đúng");
 
 ok(() => assert.equal(loc(DS, bl({ tieuDe: "  TRAI  phieu " })).length, 3), "tìm tiêu đề không dấu, hoa/thường, thừa khoảng trắng");
-ok(() => assert.equal(loc(DS, bl({ tieuDe: "phieu trai" })).length, 3), "nhiều từ: đủ các từ, không cần liền nhau");
+ok(() => assert.equal(loc(DS, bl({ tieuDe: "trai phieu" })).length, 3), "nhiều tiếng: cụm liền");
+ok(() => assert.equal(loc(DS, bl({ tieuDe: "phieu trai" })).length, 0), "cụm đảo thứ tự -> không khớp");
 ok(() => assert.equal(loc(DS, bl({ tieuDe: "dong a" })).length, 0), "tiêu đề không chứa tên công ty");
 ok(() => assert.equal(loc(DS, bl({ tieuDe: "doi ten" }))[0].c, "Đông Á"), "khớp chữ có đ");
 
@@ -76,15 +76,56 @@ ok(() => {
 ok(() => assert.equal(ghiURL(RONG), ""), "ghiURL bộ lọc rỗng -> chuỗi rỗng");
 ok(() => assert.equal(docURL("?" + ghiURL(bl({ tu: "2026-12-01" })), []).tu, "2026-12-01"), "docURL giữ bộ lọc chỉ có ngày");
 
-ok(() => assert.deepEqual(toSang("Chào bán Trái phiếu", ["trai phieu"]),
+ok(() => assert.deepEqual(toSang("Chào bán Trái phiếu", tachCum("trai phieu")),
   [{ s: "Chào bán ", hl: false }, { s: "Trái phiếu", hl: true }]), "toSang tô đúng chữ có dấu");
 ok(() => {
   const text = "Trái phiếu, trái phiếu và TRÁI PHIẾU";
-  const kq = toSang(text, ["trai", "phieu"]);
+  const kq = toSang(text, tachCum("trai phieu"));
   assert.equal(kq.map((x) => x.s).join(""), text);
-  assert.equal(kq.filter((x) => x.hl).length, 6);
-}, "toSang nhiều từ, nối lại bằng văn bản gốc");
+  assert.equal(kq.filter((x) => x.hl).length, 3);
+}, "toSang nhiều chỗ, nối lại bằng văn bản gốc");
 ok(() => assert.deepEqual(toSang("abc", []), [{ s: "abc", hl: false }]), "toSang không từ khóa");
+
+const T = (s, q) => coDuCum(s.normalize("NFC"), tachCum(q));
+ok(() => {
+  assert.equal(T("Đăng ký giao dịch", "ký"), true);
+  assert.equal(T("Kỳ hạn 12 tháng", "ký"), false);
+  assert.equal(T("Kỳ hạn", "ky"), true);
+  assert.equal(T("KÝ HỢP ĐỒNG", "ký hợp đồng"), true);
+  assert.equal(T("Ký", "ký".normalize("NFD")), true);
+}, "tìm đúng dấu; không dấu thì khớp mọi dấu; HOA/NFD");
+ok(() => {
+  assert.equal(T("Thông báo giải chấp cổ phiếu", "giải chấp"), true);
+  assert.equal(T("giải thể, chấp thuận", "giải chấp"), false);
+  assert.equal(T("giải\nchấp", "giai chap"), true);
+  assert.equal(T("giải. Chấp", "giải chấp"), false);
+  assert.equal(T("ngân hàng ban", "an"), false);
+}, "cụm liền, nguyên tiếng, xuống dòng ok, dấu câu chặn");
+ok(() => {
+  assert.equal(T("Đợt 1", "dot 1"), true);
+  assert.equal(T("Đợt 1", "đợt"), true);
+  assert.equal(T("dot", "đợt"), false);
+}, "đ/d");
+ok(() => {
+  assert.equal(T("giải chấp cổ phiếu", "giải chấp, cổ phiếu"), true);
+  assert.equal(T("giải chấp", "giải chấp, trái phiếu"), false);
+  assert.deepEqual(tachCum(" , ,  "), []);
+}, "nhiều cụm cách bằng dấu phẩy: VÀ; ô chỉ dấu phẩy = rỗng");
+ok(() => {
+  assert.equal(T("Lãi (năm)", "(năm)"), true);
+  assert.equal(T("C++ a.b", "a.b"), true);
+  assert.equal(T("axb", "a.b"), false);
+  assert.doesNotThrow(() => tachCum("(+?*[ ."));
+}, "ký tự đặc biệt của regex không lỗi");
+ok(() => {
+  assert.deepEqual(toSang("Đăng ký, kỳ họp", tachCum("ký")),
+    [{ s: "Đăng ", hl: false }, { s: "ký", hl: true }, { s: ", kỳ họp", hl: false }]);
+  assert.deepEqual(toSang("Ký và kỳ", tachCum("ky")).filter((x) => x.hl).map((x) => x.s), ["Ký", "kỳ"]);
+}, "toSang theo regex");
+ok(() => {
+  assert.equal(viTriDau("abc giải chấp", tachCum("giai chap")), 4);
+  assert.equal(viTriDau("abc", tachCum("x")), -1);
+}, "viTriDau");
 
 ok(() => assert.equal(tenTep("https://x/upload/Thong%20bao_signed.pdf"), "Thong bao_signed.pdf"), "tenTep giải mã tên tệp");
 ok(() => assert.equal(tenTep("https://x/%E0%A4%A"), "%E0%A4%A"), "tenTep mã lỗi -> giữ nguyên");
