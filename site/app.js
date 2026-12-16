@@ -5,6 +5,9 @@ import {
 } from "./loc.js";
 import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
 import { WEB3FORMS_KEY } from "./cau_hinh.js";
+import {
+  KHOA_NHOM, DAI_TEN, docNhom, ghiNhom, kiemTraNhom, conLai, trangThai, batNhom, tatNhom, demNhom,
+} from "./nhom.js";
 
 const MOI_LAN = 100;
 const $ = (id) => document.getElementById(id);
@@ -12,12 +15,20 @@ const el = {
   capNhat: $("cap-nhat"), td: $("td"), nd: $("nd"), tu: $("tu"), den: $("den"), nhanh: $("nhanh"),
   timCt: $("tim-ct"), dsCt: $("ds-ct"), xoa: $("xoa-loc"), baoLoi: $("bao-loi"),
   soTin: $("so-tin"), thongBao: $("thong-bao"), dsTin: $("ds-tin"), doc: $("doc"),
+  tabCt: $("tab-ct"), tabCongTy: $("tab-cong-ty"), tabNhom: $("tab-nhom"), soChon: $("so-chon"), soNhom: $("so-nhom"),
+  pnCongTy: $("pn-cong-ty"), pnNhom: $("pn-nhom"),
 };
 const S = {
   ds: [], ma: {}, dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false,
   dem: new Map(), // số tin từng công ty ở lần capNhat gần nhất (gõ ô tìm công ty không đếm lại)
   vuaBamChuot: false, // thao tác gần nhất là chuột (pointerdown) hay bàn phím (keydown)
+  boCongTy: new Set(), // = dsCongTy, để tra nhanh
+  tab: "cong-ty", // tab đang mở ở mục công ty: "cong-ty" | "nhom"
+  nhom: [], // nhóm công ty tự tạo, lưu trong localStorage
+  sua: null, // đang tạo/sửa nhóm: {id, chon: Set, thuTu[], tu}
+  hoiXoa: null, // id nhóm đang hỏi "Xóa nhóm…?"
 };
+const KHOA_TAB = "ctck-tab-cong-ty";
 
 // ---------- chuyển động: chỉ transform/opacity, không chạy khi thao tác bằng bàn phím ----------
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -46,6 +57,34 @@ function icon(ten) {
   use.setAttribute("href", "#i-" + ten);
   svg.append(use);
   return svg;
+}
+function nutIcon(ten, nhan, viec) {
+  const b = tao("button", "nut-ic");
+  b.type = "button";
+  b.dataset.viec = viec;
+  b.setAttribute("aria-label", nhan);
+  b.title = nhan;
+  b.append(icon(ten));
+  return b;
+}
+// Vẽ lại một vùng mà không làm mất con trỏ bàn phím: tìm lại phần tử đang focus theo data-khoa.
+// Focus bằng bàn phím thì cuộn tới phần tử (danh sách có thể đổi thứ tự); bằng chuột thì giữ nguyên chỗ cuộn.
+function giuFocus(vung, ve) {
+  const dang = document.activeElement;
+  const khoa = dang && vung.contains(dang) ? dang.dataset.khoa : null;
+  const banPhim = !!khoa && dang.matches(":focus-visible");
+  ve();
+  if (khoa) vung.querySelector(`[data-khoa="${CSS.escape(khoa)}"]`)?.focus({ preventScroll: !banPhim });
+}
+function focusKhoa(vung, khoa) {
+  vung.querySelector(`[data-khoa="${CSS.escape(khoa)}"]`)?.focus();
+}
+// localStorage có thể bị chặn (chế độ riêng tư, chính sách trình duyệt): không để lỗi làm hỏng trang
+function docLuu(khoa) {
+  try { return localStorage.getItem(khoa); } catch { return null; }
+}
+function ghiLuu(khoa, giaTri) {
+  try { localStorage.setItem(khoa, giaTri); return true; } catch { return false; }
 }
 function toSangVao(cha, text, cacMau) {
   for (const doan of toSang(text, cacMau)) {
@@ -121,6 +160,9 @@ function veNhanh() {
 }
 
 function veCongTy() {
+  giuFocus(el.dsCt, veCongTyNgay);
+}
+function veCongTyNgay() {
   const dem = S.dem;
   const mau = tachCum(el.timCt.value);
   el.dsCt.replaceChildren();
@@ -134,6 +176,7 @@ function veCongTy() {
     hop.type = "checkbox";
     hop.checked = chon;
     hop.value = c;
+    hop.dataset.khoa = "ct:" + c;
     nhan.append(hop, tao("span", "", tenGon(c)), tao("small", "", soVN(so)));
     nhan.title = c;
     el.dsCt.append(nhan);
@@ -159,6 +202,297 @@ function flipCongTy(viTriCu) {
     if (giamCD.matches) nhan.animate(MO_VAO, { duration: 160, easing: EASE_OUT });
     else nhan.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 220, easing: EASE_IO });
   }
+}
+
+// ---------- tab Công ty | Nhóm ----------
+function chonTab(tab, { hieuUng = false, focus = false } = {}) {
+  S.tab = tab;
+  ghiLuu(KHOA_TAB, tab);
+  const laNhom = tab === "nhom";
+  el.tabCt.dataset.tab = tab;
+  el.tabCt.classList.toggle("tuc-thi", !hieuUng); // bàn phím: nền tab nhảy ngay, không trượt
+  for (const [nut, pn, bat] of [[el.tabCongTy, el.pnCongTy, !laNhom], [el.tabNhom, el.pnNhom, laNhom]]) {
+    nut.setAttribute("aria-selected", String(bat));
+    nut.tabIndex = bat ? 0 : -1;
+    pn.hidden = !bat;
+  }
+  if (hieuUng) chay(laNhom ? el.pnNhom : el.pnCongTy, MO_VAO, 120);
+  if (focus) (laNhom ? el.tabNhom : el.tabCongTy).focus();
+}
+
+function veSoTab() {
+  el.soChon.textContent = S.boLoc.congTy.length ? soVN(S.boLoc.congTy.length) : "";
+  el.soChon.title = S.boLoc.congTy.length ? S.boLoc.congTy.length + " công ty đang chọn" : "";
+  el.soNhom.textContent = S.nhom.length ? soVN(S.nhom.length) : "";
+}
+
+// ---------- nhóm: danh sách ----------
+function veNhom() {
+  giuFocus(el.pnNhom, () => {
+    el.pnNhom.replaceChildren();
+    if (S.nhom.length) {
+      const ds = tao("div", "ds-nh");
+      ds.setAttribute("role", "group");
+      ds.setAttribute("aria-label", "Chọn nhóm");
+      for (const n of S.nhom) ds.append(dongNhom(n));
+      el.pnNhom.append(ds);
+    } else {
+      const t = tao("div", "nh-trong");
+      t.append(tao("b", "", "Chưa có nhóm nào"),
+        tao("span", "", "Gom các công ty bạn hay theo dõi vào một nhóm để lọc cả nhóm bằng một lần bấm."));
+      el.pnNhom.append(t);
+    }
+    const nut = tao("button", "tao-nhom");
+    nut.type = "button";
+    nut.dataset.viec = "tao";
+    nut.dataset.khoa = "tao";
+    nut.append(icon("plus"), tao("span", "", "Tạo nhóm mới"));
+    el.pnNhom.append(nut, tao("p", "nh-ghi", "Nhóm được lưu trên trình duyệt này."));
+  });
+}
+
+function dongNhom(n) {
+  const dong = tao("div", "nh");
+  dong.dataset.id = n.id;
+  if (S.hoiXoa === n.id) {
+    dong.classList.add("hoi-xoa");
+    const hoi = tao("p", "nh-hoi");
+    hoi.append("Xóa nhóm ", tao("b", "", n.ten), "?");
+    const xoa = tao("button", "nut nguy", "Xóa");
+    xoa.type = "button";
+    xoa.dataset.viec = "xoa-ok";
+    xoa.dataset.khoa = "xoa-ok:" + n.id;
+    const huy = tao("button", "nut", "Hủy");
+    huy.type = "button";
+    huy.dataset.viec = "xoa-huy";
+    huy.dataset.khoa = "xoa-huy:" + n.id;
+    const hang = tao("div", "nh-hoi-nut");
+    hang.append(xoa, huy);
+    dong.append(hoi, hang);
+    return dong;
+  }
+  const tt = trangThai(n, S.boLoc.congTy, S.boCongTy);
+  const nhan = tao("label", "nh-chon" + (tt === "trong" ? " rong" : ""));
+  const hop = tao("input");
+  hop.type = "checkbox";
+  hop.value = n.id;
+  hop.checked = tt === "chon";
+  hop.indeterminate = tt === "mot-phan"; // chọn một phần: trình đọc màn hình đọc là "mixed"
+  hop.disabled = tt === "trong";
+  hop.dataset.khoa = "nh:" + n.id;
+  const so = tao("small", "", soVN(demNhom(n, S.dem)));
+  so.title = "Số tin khớp bộ lọc";
+  nhan.append(hop, tao("span", "nh-ten", n.ten), so);
+  nhan.title = n.ten;
+  const sua = nutIcon("pen", "Sửa nhóm " + n.ten, "sua");
+  sua.dataset.khoa = "sua:" + n.id;
+  const xoa = nutIcon("trash", "Xóa nhóm " + n.ten, "xoa");
+  xoa.dataset.khoa = "xoa:" + n.id;
+  const con = conLai(n, S.boCongTy);
+  const tv = tao("p", "nh-tv", con.length ? con.map(tenGon).join(", ") : "Không còn công ty nào có tin");
+  tv.title = con.join("\n");
+  dong.append(nhan, sua, xoa, tv);
+  return dong;
+}
+
+function luuNhom(ds) {
+  return ghiLuu(KHOA_NHOM, ghiNhom(ds));
+}
+
+function batTatNhom(id, chuot) {
+  const n = S.nhom.find((x) => x.id === id);
+  if (!n) return;
+  S.boLoc.congTy = trangThai(n, S.boLoc.congTy, S.boCongTy) === "chon"
+    ? tatNhom(S.boLoc.congTy, n, S.nhom, S.boCongTy)
+    : batNhom(S.boLoc.congTy, n, S.boCongTy); // chọn một phần -> bấm là chọn đủ
+  capNhat({ hieuUng: chuot });
+}
+
+function hoiXoaNhom(id, chuot) {
+  S.hoiXoa = id;
+  veNhom();
+  focusKhoa(el.pnNhom, "xoa-huy:" + id); // mặc định là Hủy: bấm Enter hai lần không xóa nhầm
+  const dong = el.pnNhom.querySelector(`.nh[data-id="${CSS.escape(id)}"]`);
+  if (chuot && dong) chay(dong, MO_VAO, 120);
+}
+
+function huyXoaNhom() {
+  const id = S.hoiXoa;
+  S.hoiXoa = null;
+  veNhom();
+  if (id) focusKhoa(el.pnNhom, "xoa:" + id);
+}
+
+function xoaNhom(id, chuot) {
+  const lam = () => {
+    S.nhom = S.nhom.filter((n) => n.id !== id);
+    S.hoiXoa = null;
+    luuNhom(S.nhom);
+    veNhom();
+    veSoTab();
+    if (!chuot) focusKhoa(el.pnNhom, "tao");
+  };
+  const dong = el.pnNhom.querySelector(`.nh[data-id="${CSS.escape(id)}"]`);
+  if (!chuot || !dong) return lam();
+  // Bấm chuột: dòng mờ đi 150ms rồi mới gỡ
+  dong.style.pointerEvents = "none";
+  dong.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: EASE_OUT, fill: "forwards" }).onfinish = lam;
+}
+
+// ---------- nhóm: tạo / sửa (mở ngay trong cột lọc, không dùng hộp nổi) ----------
+function moSua(id, chuot) {
+  const n = id ? S.nhom.find((x) => x.id === id) : null;
+  if (id && !n) return;
+  // Nhóm mới: điền sẵn các công ty đang chọn ở bộ lọc
+  const chon = n ? conLai(n, S.boCongTy) : [...S.boLoc.congTy];
+  S.hoiXoa = null;
+  // Thứ tự cố định lúc mở (đã chọn lên đầu), tích/bỏ không làm danh sách nhảy chỗ
+  S.sua = { id, chon: new Set(chon), thuTu: sapCongTy(S.dsCongTy, new Map(), chon), tu: id ? "sua:" + id : "tao" };
+  const f = veSua(n ? n.ten : "");
+  if (chuot) {
+    chay(f, giamCD.matches ? MO_VAO
+      : [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], 200);
+  }
+  f.scrollIntoView({ block: "nearest", behavior: chuot && !giamCD.matches ? "smooth" : "auto" });
+  f.elements.ten.focus({ preventScroll: true });
+}
+
+function dongSua(chuot) {
+  const tu = S.sua?.tu;
+  S.sua = null;
+  veNhom();
+  if (chuot) chay(el.pnNhom, MO_VAO, 120);
+  else if (tu) focusKhoa(el.pnNhom, tu);
+}
+
+function veSua(ten) {
+  const sua = S.sua;
+  const f = tao("form", "sua-nhom");
+  f.noValidate = true;
+  f.setAttribute("aria-label", sua.id ? "Sửa nhóm" : "Tạo nhóm mới");
+  f.append(tao("h3", "", sua.id ? "Sửa nhóm" : "Nhóm mới"));
+
+  const oTen = tao("input");
+  oTen.name = "ten";
+  oTen.maxLength = DAI_TEN;
+  oTen.autocomplete = "off";
+  oTen.placeholder = "Ví dụ: CTCK hay theo dõi";
+  oTen.value = ten;
+  const nhanTen = tao("label", "nhan-o", "Tên nhóm");
+  nhanTen.append(oTen);
+
+  const dau = tao("div", "sua-dau");
+  const demChon = tao("span", "sua-dem");
+  demChon.setAttribute("aria-live", "polite");
+  dau.append(tao("span", "", "Công ty"), demChon);
+
+  const tim = tao("input");
+  tim.type = "search";
+  tim.autocomplete = "off";
+  tim.placeholder = "Tìm tên hoặc mã";
+  tim.setAttribute("aria-label", "Tìm công ty để thêm vào nhóm");
+  const oTim = tao("div", "o");
+  oTim.append(icon("search"), tim);
+
+  const ds = tao("div", "ds-ct sua-ds");
+  ds.setAttribute("role", "group");
+  ds.setAttribute("aria-label", "Công ty trong nhóm");
+
+  const tb = tao("p", "tb-gui");
+  tb.setAttribute("aria-live", "polite");
+  const luu = tao("button", "nut chinh", "Lưu nhóm");
+  luu.type = "submit";
+  const huy = tao("button", "nut", "Hủy");
+  huy.type = "button";
+  const nut = tao("div", "nut-form");
+  nut.append(luu, huy);
+  f.append(nhanTen, dau, oTim, ds, tb, nut);
+
+  const veDem = () => {
+    demChon.textContent = sua.chon.size ? soVN(sua.chon.size) + " đã chọn" : "Chưa chọn";
+    demChon.classList.toggle("da-chon", sua.chon.size > 0);
+  };
+  const veDs = () => {
+    const mau = tachCum(tim.value);
+    ds.replaceChildren();
+    let co = 0;
+    for (const c of sua.thuTu) {
+      if (mau.length && !khopCongTy(c, S.ma[c] || "", mau)) continue;
+      const nhan = tao("label", "ct");
+      const hop = tao("input");
+      hop.type = "checkbox";
+      hop.value = c;
+      hop.checked = sua.chon.has(c);
+      nhan.append(hop, tao("span", "", tenGon(c)));
+      nhan.title = c;
+      ds.append(nhan);
+      co++;
+    }
+    if (!co) ds.append(tao("p", "ct-trong", "Không có công ty phù hợp"));
+  };
+  const baoLoi = (loi) => {
+    tb.textContent = loi;
+    tb.className = "tb-gui" + (loi ? " loi" : "");
+  };
+  veDem();
+  veDs();
+
+  tim.addEventListener("input", veDs);
+  ds.addEventListener("change", (e) => {
+    const c = e.target.value;
+    if (e.target.checked) sua.chon.add(c);
+    else sua.chon.delete(c);
+    veDem();
+    if (sua.chon.size && tb.classList.contains("loi")) baoLoi("");
+  });
+  oTen.addEventListener("input", () => { if (tb.classList.contains("loi")) baoLoi(""); });
+  huy.addEventListener("click", (e) => dongSua(e.detail > 0));
+  f.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (e.target === tim && tim.value) return; // Esc trong ô tìm: xóa chữ trước
+    e.preventDefault();
+    dongSua(false);
+  });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const chuot = boiChuot();
+    const tenMoi = oTen.value.trim().replace(/\s+/g, " ");
+    const congTy = [...sua.chon].sort((a, b) => tenGon(a).localeCompare(tenGon(b), "vi"));
+    const { loi, truong } = kiemTraNhom({ ten: tenMoi, congTy }, S.nhom, sua.id);
+    if (loi) {
+      baoLoi(loi);
+      (truong === "ten" ? oTen : tim).focus();
+      return;
+    }
+    const cu = sua.id ? S.nhom.find((n) => n.id === sua.id) : null;
+    const moi = { id: cu ? cu.id : taoId(), ten: tenMoi, congTy };
+    const dsMoi = cu ? S.nhom.map((n) => (n === cu ? moi : n)) : [...S.nhom, moi];
+    if (!luuNhom(dsMoi)) {
+      baoLoi("Không lưu được: trình duyệt đang chặn lưu dữ liệu cho trang này.");
+      return;
+    }
+    // Nhóm đang được chọn trọn vẹn thì bộ lọc đi theo danh sách công ty mới của nhóm
+    const dangChon = cu && trangThai(cu, S.boLoc.congTy, S.boCongTy) === "chon";
+    S.nhom = dsMoi;
+    S.sua = null;
+    if (dangChon) {
+      S.boLoc.congTy = batNhom(tatNhom(S.boLoc.congTy, cu, dsMoi, S.boCongTy), moi, S.boCongTy);
+      capNhat({ hieuUng: chuot });
+    } else {
+      veNhom();
+      veSoTab();
+    }
+    const dong = el.pnNhom.querySelector(`.nh[data-id="${CSS.escape(moi.id)}"]`);
+    if (chuot) { if (dong) chay(dong, MO_VAO, 160); }
+    else focusKhoa(el.pnNhom, "nh:" + moi.id);
+  });
+
+  el.pnNhom.replaceChildren(f);
+  return f;
+}
+
+function taoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
 // ---------- vẽ danh sách ----------
@@ -391,6 +725,8 @@ function capNhat({ giuThongBao = false, hieuUng = false } = {}) {
   S.dem = demCongTy(S.ds, S.boLoc);
   veCongTy();
   if (viTriCu) flipCongTy(viTriCu);
+  if (!S.sua) veNhom(); // đang tạo/sửa nhóm thì không vẽ lại (giữ chữ đang gõ)
+  veSoTab();
   veDanhSach();
   if (hieuUng) chay(el.dsTin, MO_VAO, 120);
   // Không vẽ lại khung đọc khi đang viết báo lỗi; cùng tin thì giữ vị trí cuộn (chỉ cập nhật tô sáng)
@@ -444,6 +780,44 @@ function ganSuKien() {
     capNhat({ hieuUng: boiChuot() });
   });
   el.xoa.addEventListener("click", xoaLoc);
+  el.tabCt.addEventListener("click", (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (!b) return;
+    const tab = b === el.tabNhom ? "nhom" : "cong-ty";
+    if (tab !== S.tab) chonTab(tab, { hieuUng: e.detail > 0 });
+  });
+  el.tabCt.addEventListener("keydown", (e) => {
+    const di = { ArrowLeft: 1, ArrowRight: 1, Home: "cong-ty", End: "nhom" }[e.key];
+    if (!di) return;
+    e.preventDefault();
+    chonTab(di === 1 ? (S.tab === "nhom" ? "cong-ty" : "nhom") : di, { focus: true });
+  });
+  el.pnNhom.addEventListener("change", (e) => {
+    if (e.target.closest(".nh-chon")) batTatNhom(e.target.value, boiChuot());
+  });
+  el.pnNhom.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-viec]");
+    if (!b) return;
+    const chuot = e.detail > 0; // Enter/phím cách: detail = 0
+    const id = b.closest(".nh")?.dataset.id;
+    const viec = b.dataset.viec;
+    if (viec === "tao") moSua(null, chuot);
+    else if (viec === "sua") moSua(id, chuot);
+    else if (viec === "xoa") hoiXoaNhom(id, chuot);
+    else if (viec === "xoa-huy") huyXoaNhom();
+    else if (viec === "xoa-ok") xoaNhom(id, chuot);
+  });
+  el.pnNhom.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && S.hoiXoa && !S.sua) { e.preventDefault(); huyXoaNhom(); }
+  });
+  // Sửa nhóm ở tab trình duyệt khác: cập nhật theo
+  addEventListener("storage", (e) => {
+    if (e.key !== KHOA_NHOM) return;
+    S.nhom = docNhom(e.newValue);
+    if (S.sua?.id && !S.nhom.some((n) => n.id === S.sua.id)) S.sua.id = null; // nhóm đang sửa bị xóa: lưu thành nhóm mới
+    if (!S.sua) veNhom();
+    veSoTab();
+  });
   el.baoLoi.addEventListener("click", (e) => moBaoLoi(null, e.detail === 0)); // Enter/phím cách: detail = 0
   el.dsTin.addEventListener("click", (e) => {
     const b = e.target.closest("button.tin");
@@ -515,6 +889,8 @@ async function khoiDong() {
   S.ds = chuanBi(Array.isArray(du.tin) ? du.tin : []);
   for (const t of S.ds) if (!Array.isArray(t.f)) t.f = [];
   S.dsCongTy = [...new Set(S.ds.map((t) => t.c))].sort((a, b) => tenGon(a).localeCompare(tenGon(b), "vi"));
+  S.boCongTy = new Set(S.dsCongTy);
+  S.nhom = docNhom(docLuu(KHOA_NHOM));
   const cn = du.cap_nhat ? ngayVN(du.cap_nhat.slice(0, 10)) + du.cap_nhat.slice(10) : "";
   el.capNhat.textContent = (cn ? "Cập nhật: " + cn + " · " : "") +
     soVN(S.ds.length) + " tin · " + soVN(S.dsCongTy.length) + " công ty";
@@ -535,6 +911,7 @@ async function khoiDong() {
     }
   }
   dienO();
+  chonTab(docLuu(KHOA_TAB) === "nhom" ? "nhom" : "cong-ty");
   ganSuKien();
   capNhat({ giuThongBao });
   // Lần đầu: khung xương -> tin hiện lần lượt (8 tin đầu, phần còn lại trong màn hình hiện cùng tin thứ 8)

@@ -6,6 +6,13 @@ Chế độ: **công cụ tra cứu** (impeccable: Operate). Quen thuộc, gọn
 - Thanh trên (tên trang, thời điểm cập nhật · số tin · số công ty).
 - 3 cột cao bằng màn hình, cuộn độc lập: bộ lọc `260px` | danh sách `380px` | khung đọc (phần còn lại).
 - Dưới 980px: xếp 1 cột (không tối ưu điện thoại, chỉ không vỡ).
+- Mục công ty trong cột lọc có 2 tab: **Công ty** (tìm + tích từng công ty) | **Nhóm** (nhóm tự tạo). Tab "Công ty" hiện số công ty đang chọn, tab "Nhóm" hiện số nhóm.
+
+## Nhóm công ty
+- Nhóm lưu trong `localStorage` của trình duyệt (`ctck-nhom`), không gửi đi đâu; tab đang mở lưu ở `ctck-tab-cong-ty`. Logic thuần ở `site/nhom.js`.
+- Chọn nhóm = thêm các công ty của nhóm vào bộ lọc công ty (chung trạng thái với tab "Công ty" và URL). Ô tích nhóm: đủ / một phần (indeterminate) / chưa. Bỏ nhóm giữ lại công ty thuộc nhóm khác đang chọn trọn vẹn.
+- Tạo/sửa mở ngay trong cột lọc (không hộp nổi): tên (tối đa 40 ký tự, không trùng), tìm + tích công ty, Lưu/Hủy, Esc để đóng. Nhóm mới điền sẵn công ty đang chọn. Sửa nhóm đang được chọn thì bộ lọc đi theo.
+- Xóa: hỏi lại ngay trên dòng ("Xóa nhóm …?" Xóa / Hủy), mặc định focus Hủy.
 
 ## Màu
 | Vai trò | Mã |
@@ -52,6 +59,9 @@ SVG nội tuyến (sprite trong `index.html`), 16px, nét 1.5, đầu tròn. Kh�
 | Lần đầu mở trang | Khung xương → khoảng 8 tin đầu mờ dần + nhích lên 6px lần lượt (trễ 0–180ms, không đều), 240ms; khung đọc mờ dần |
 | "Xem thêm" (bấm chuột) | Tin vừa thêm hiện lần lượt như trên |
 | Form báo lỗi (dưới bài và form chung) | Mở: mờ dần + trượt xuống 8px, 200ms; "Đã gửi" mờ dần vào; đóng: mờ đi 150ms |
+| Tab Công ty/Nhóm (bấm chuột) | Nền trắng trượt sang 220ms `--ease-io`; nội dung tab mờ dần 120ms |
+| Mở khung tạo/sửa nhóm | Mờ dần + trượt xuống 8px, 200ms; đóng: danh sách mờ dần 120ms |
+| Hỏi xóa / xóa nhóm | Dòng hỏi mờ dần 120ms; xóa: dòng mờ đi 150ms rồi gỡ |
 | Thông báo vàng "Chưa có tin hôm nay" | Mờ dần + nhích xuống 4px, 200ms |
 | Nút, hover | Nút nhấn co 0.97; hover đổi màu 120–160ms, bọc trong `@media (hover: hover) and (pointer: fine)` |
 

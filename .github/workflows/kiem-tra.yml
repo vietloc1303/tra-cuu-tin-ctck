@@ -27,5 +27,6 @@ jobs:
           python tests/test_xuat_du_lieu.py
           node tests/test_loc.mjs
           node tests/test_bao_loi.mjs
+          node tests/test_nhom.mjs
       - name: Thử xuất dữ liệu
         run: python scripts/xuat_du_lieu.py data site/data.json

@@ -19,6 +19,9 @@
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></symbol>
   </defs>
 </svg>
@@ -54,9 +57,15 @@
       <button type="button" data-nhanh="thang">Tháng này</button>
     </div>
 
-    <label class="nhan" for="tim-ct">Công ty</label>
-    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Tên hoặc mã, vd: vfs" autocomplete="off"></div>
-    <div class="ds-ct" id="ds-ct" role="group" aria-label="Chọn công ty"></div>
+    <div class="tab-ct" id="tab-ct" role="tablist" aria-label="Lọc công ty">
+      <button type="button" role="tab" id="tab-cong-ty" aria-controls="pn-cong-ty" aria-selected="true">Công ty<span class="so" id="so-chon"></span></button>
+      <button type="button" role="tab" id="tab-nhom" aria-controls="pn-nhom" aria-selected="false" tabindex="-1">Nhóm<span class="so" id="so-nhom"></span></button>
+    </div>
+    <div class="pn" id="pn-cong-ty" role="tabpanel" aria-labelledby="tab-cong-ty">
+      <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Tên hoặc mã, vd: vfs" aria-label="Tìm công ty" autocomplete="off"></div>
+      <div class="ds-ct" id="ds-ct" role="group" aria-label="Chọn công ty"></div>
+    </div>
+    <div class="pn" id="pn-nhom" role="tabpanel" aria-labelledby="tab-nhom" hidden></div>
 
     <button type="button" class="xoa" id="xoa-loc">Xóa tất cả bộ lọc</button>
   </aside>

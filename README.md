@@ -19,6 +19,7 @@ test lỗi thì GitHub gửi mail báo, nhưng không chặn Cloudflare đăng t
 python3 tests/test_xuat_du_lieu.py   # cần openpyxl
 node tests/test_loc.mjs
 node tests/test_bao_loi.mjs
+node tests/test_nhom.mjs
 ```
 
 ## Xem trên máy
@@ -31,4 +32,5 @@ Mở http://localhost:8765/
 ## Cấu hình
 - Báo lỗi: access key Web3Forms ở `site/cau_hinh.js` (mail gửi về email đã đăng ký với Web3Forms).
 - Giao diện: xem `DESIGN.md`.
+- Nhóm công ty do người xem tự tạo, lưu trên trình duyệt của họ (`localStorage`), không lưu trên máy chủ.
 - Trang chặn máy tìm kiếm (`robots.txt` + thẻ `noindex`).
