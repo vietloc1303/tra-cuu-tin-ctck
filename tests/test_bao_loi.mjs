@@ -27,7 +27,7 @@ await ok(() => {
   assert.equal(p.ngay, "15/12/2026");
   assert.equal(p.tieu_de, TIN.t);
   assert.equal(p.link_bai, "https://x/a");
-  assert.equal(p.botcheck, false);
+  assert.ok(!("botcheck" in p), "ô bẫy không tích thì không gửi botcheck");
   assert.ok(!("email" in p));
 }, "payload báo lỗi 1 tin: tiêu đề mail, thông tin tin, không có email khi bỏ trống");
 
@@ -36,6 +36,7 @@ await ok(() => {
   assert.equal(p.subject, "[Báo lỗi] Khác – Lỗi chung");
   assert.ok(!("cong_ty" in p) && !("link_bai" in p));
   assert.equal(p.email, "a@b.vn");
+  assert.equal(taoPayload({ key: "K", tin: null, loai: "Khác", moTa: "x", email: "", botcheck: true }).botcheck, true);
 }, "payload lỗi chung + email người báo");
 
 await ok(() => {

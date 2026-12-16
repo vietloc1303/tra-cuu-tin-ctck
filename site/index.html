@@ -25,7 +25,7 @@
 
 <header class="top">
   <div class="brand">
-    <span class="logo"><svg class="ic"><use href="#i-news"/></svg></span>
+    <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-news"/></svg></span>
     <h1>Tra cứu tin công bố thông tin CTCK</h1>
   </div>
   <p class="upd" id="cap-nhat">Đang tải dữ liệu…</p>
@@ -34,10 +34,10 @@
 <main class="app">
   <aside class="loc" aria-label="Bộ lọc">
     <label class="nhan" for="td">Từ khóa tiêu đề</label>
-    <div class="o"><svg class="ic"><use href="#i-search"/></svg><input id="td" type="search" placeholder="Ví dụ: trái phiếu" autocomplete="off"></div>
+    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="td" type="search" placeholder="Ví dụ: trái phiếu" autocomplete="off"></div>
 
     <label class="nhan" for="nd">Từ khóa nội dung</label>
-    <div class="o"><svg class="ic"><use href="#i-search"/></svg><input id="nd" type="search" placeholder="Gõ từ khóa…" autocomplete="off"></div>
+    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="nd" type="search" placeholder="Gõ từ khóa…" autocomplete="off"></div>
 
     <p class="nhan">Ngày</p>
     <div class="ngay">
@@ -52,7 +52,7 @@
     </div>
 
     <label class="nhan" for="tim-ct">Công ty</label>
-    <div class="o"><svg class="ic"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Gõ tên công ty…" autocomplete="off"></div>
+    <div class="o"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><input id="tim-ct" type="search" placeholder="Gõ tên công ty…" autocomplete="off"></div>
     <div class="ds-ct" id="ds-ct" role="group" aria-label="Chọn công ty"></div>
 
     <button type="button" class="xoa" id="xoa-loc">Xóa tất cả bộ lọc</button>
@@ -63,13 +63,13 @@
 
   <section class="ds" aria-label="Danh sách tin">
     <div class="ds-dau">
-      <p id="so-tin">&nbsp;</p>
+      <p id="so-tin" aria-live="polite">&nbsp;</p>
       <p class="thong-bao" id="thong-bao" hidden></p>
     </div>
     <div class="ds-tin" id="ds-tin" tabindex="-1"></div>
   </section>
 
-  <article class="doc" id="doc" aria-live="polite"></article>
+  <article class="doc" id="doc"></article>
 </main>
 </body>
 </html>

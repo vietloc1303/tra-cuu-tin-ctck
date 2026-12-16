@@ -4,6 +4,7 @@ Cách chạy:  python3 scripts/xuat_du_lieu.py <thu_muc_data> <file_ra>
 """
 import json
 import sys
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
@@ -15,7 +16,8 @@ COT = ["Công ty", "Danh mục", "Tiêu đề", "Ngày đăng", "Link", "Nội d
 
 
 def _chu(v) -> str:
-    return "" if v is None else str(v).strip()
+    # NFC: một số web lưu chữ có dấu dạng tách rời (NFD), làm tìm kiếm không dấu bị trượt
+    return "" if v is None else unicodedata.normalize("NFC", str(v)).strip()
 
 
 def _la_link(s: str) -> bool:

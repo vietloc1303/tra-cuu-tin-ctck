@@ -12,7 +12,7 @@ const el = {
   timCt: $("tim-ct"), dsCt: $("ds-ct"), xoa: $("xoa-loc"), baoLoiKhac: $("bao-loi-khac"),
   soTin: $("so-tin"), thongBao: $("thong-bao"), dsTin: $("ds-tin"), doc: $("doc"),
 };
-const S = { ds: [], dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong() };
+const S = { ds: [], dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false };
 
 function rong() {
   return { tieuDe: "", noiDung: "", tu: "", den: "", congTy: [] };
@@ -165,6 +165,7 @@ function veDanhSach() {
 
 // ---------- vẽ khung đọc ----------
 function veDoc() {
+  S.baoChung = false;
   const tin = S.chon;
   el.doc.replaceChildren();
   if (!tin) return;
@@ -295,6 +296,7 @@ function moBaoLoi(tin) {
     return;
   }
   el.doc.replaceChildren();
+  S.baoChung = true;
   const lai = tao("button", "nut quay-lai", "← Quay lại tin");
   lai.type = "button";
   lai.addEventListener("click", veDoc);
@@ -307,15 +309,24 @@ function moBaoLoi(tin) {
 // ---------- lọc lại ----------
 function capNhat({ giuThongBao = false } = {}) {
   if (!giuThongBao) el.thongBao.hidden = true;
+  const cu = S.chon;
   S.ketQua = loc(S.ds, S.boLoc);
   S.soHien = MOI_LAN;
-  if (!S.ketQua.includes(S.chon)) S.chon = S.ketQua[0] || null;
+  const vt = S.ketQua.indexOf(S.chon);
+  if (vt < 0 || vt >= S.soHien) S.chon = S.ketQua[0] || null; // tin đang chọn phải nằm trong danh sách đang hiện
   const q = ghiURL(S.boLoc);
   history.replaceState(null, "", q ? "?" + q : location.pathname);
   veNhanh();
   veCongTy();
   veDanhSach();
-  veDoc();
+  // Không vẽ lại khung đọc khi đang viết báo lỗi; cùng tin thì giữ vị trí cuộn (chỉ cập nhật tô sáng)
+  if (S.baoChung) return;
+  if (S.chon !== cu) veDoc();
+  else if (!el.doc.querySelector(".form-bao-loi")) {
+    const cuon = el.doc.scrollTop;
+    veDoc();
+    el.doc.scrollTop = cuon;
+  }
 }
 
 function xoaLoc() {
@@ -326,16 +337,17 @@ function xoaLoc() {
 }
 
 let hen = 0;
-function goPhim(truong, o) {
+function goPhim(o) {
   o.addEventListener("input", () => {
     clearTimeout(hen);
-    hen = setTimeout(() => { S.boLoc[truong] = o.value; capNhat(); }, 200);
+    // đọc cả hai ô: gõ nhanh ô này rồi ô kia không làm mất từ khóa ô trước
+    hen = setTimeout(() => { S.boLoc.tieuDe = el.td.value; S.boLoc.noiDung = el.nd.value; capNhat(); }, 200);
   });
 }
 
 function ganSuKien() {
-  goPhim("tieuDe", el.td);
-  goPhim("noiDung", el.nd);
+  goPhim(el.td);
+  goPhim(el.nd);
   for (const [truong, o] of [["tu", el.tu], ["den", el.den]]) {
     o.addEventListener("change", () => { S.boLoc[truong] = o.value; capNhat(); });
   }

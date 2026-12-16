@@ -24,6 +24,15 @@ const bl = (x) => ({ ...RONG, ...x });
 ok(() => assert.equal(boDau("Trái Phiếu ĐỢT 1"), "trai phieu dot 1"), "boDau: bỏ dấu, chữ thường, đ -> d");
 ok(() => { const x = "Chứng khoán Đông Á"; assert.equal(boDau(x).length, x.length); }, "boDau giữ nguyên độ dài");
 ok(() => assert.deepEqual(tachTu("  TRAI  phieu "), ["trai", "phieu"]), "tachTu bỏ khoảng trắng thừa");
+ok(() => {
+  const nfd = "Thị trường chứng khoán".normalize("NFD");
+  const ds = chuanBi([{ d: "2026-12-15", c: "X", t: nfd, n: nfd, f: [], l: "" }]);
+  assert.equal(loc(ds, bl({ tieuDe: "truong" })).length, 1);
+  assert.equal(loc(ds, bl({ noiDung: "trường".normalize("NFD") })).length, 1);
+  assert.equal(loc(ds, bl({ tieuDe: "trường" })).length, 1);
+  assert.equal(ds[0].t, "Thị trường chứng khoán", "chuanBi đưa về NFC");
+  assert.deepEqual(toSang(ds[0].t, ["truong"]).filter((x) => x.hl).map((x) => x.s), ["trường"]);
+}, "chữ lưu dạng tách dấu (NFD) vẫn tìm và tô sáng đúng");
 
 ok(() => assert.equal(loc(DS, bl({ tieuDe: "  TRAI  phieu " })).length, 3), "tìm tiêu đề không dấu, hoa/thường, thừa khoảng trắng");
 ok(() => assert.equal(loc(DS, bl({ tieuDe: "phieu trai" })).length, 3), "nhiều từ: đủ các từ, không cần liền nhau");

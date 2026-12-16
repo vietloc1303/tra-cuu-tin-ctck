@@ -23,12 +23,18 @@ export function boDau(s) {
 }
 
 export function tachTu(s) {
-  return boDau(s || "").split(/\s+/).filter(Boolean);
+  return boDau((s || "").normalize("NFC")).split(/\s+/).filter(Boolean);
 }
 
-// Gọi 1 lần lúc tải: thêm bản đã bỏ dấu của tiêu đề và nội dung.
+// Gọi 1 lần lúc tải: đưa chữ về NFC (boDau cần NFC để giữ độ dài), thêm bản đã bỏ dấu.
+const _nfc = (s) => (s || "").normalize("NFC");
 export function chuanBi(ds) {
-  return ds.map((t) => ({ ...t, _t: boDau(t.t || ""), _n: boDau(t.n || "") }));
+  return ds.map((x) => {
+    const t = { ...x, c: _nfc(x.c), t: _nfc(x.t), n: _nfc(x.n) };
+    t._t = boDau(t.t);
+    t._n = boDau(t.n);
+    return t;
+  });
 }
 
 function _chuaDu(chuoi, cacTu) {

@@ -17,8 +17,8 @@ export function taoPayload({ key, tin, loai, moTa, email, botcheck }) {
     from_name: "Web tra cứu tin CTCK",
     loai_loi: loai,
     mo_ta: moTa.trim(),
-    botcheck,
   };
+  if (botcheck) p.botcheck = true; // ô bẫy bị tích = máy spam; người thật thì bỏ trường này
   if (tin) {
     p.cong_ty = tin.c;
     p.ngay = ngayVN(tin.d);

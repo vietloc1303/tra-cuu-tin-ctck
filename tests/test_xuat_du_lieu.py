@@ -69,6 +69,17 @@ def test_gop():
         check(set(a) == {"d", "c", "t", "n", "f", "l"}, "mỗi tin chỉ có các khóa d,c,t,n,f,l")
 
 
+def test_nfc():
+    import unicodedata
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "tin_2026-12.xlsx"
+        nfd = unicodedata.normalize("NFD", "Thị trường")
+        tao_excel(p, [["Chứng khoán X", "", nfd, datetime(2026, 12, 1), "https://x/n", nfd, "", None]])
+        t = x.doc_file(p)[0]
+        check(t["t"] == "Thị trường" and t["n"] == "Thị trường" and len(t["t"]) == 10,
+              "chữ tách dấu (NFD) được đưa về NFC")
+
+
 def test_sai_tieu_de():
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "tin_2026-12.xlsx"
@@ -101,6 +112,7 @@ def test_cli():
 
 if __name__ == "__main__":
     test_gop()
+    test_nfc()
     test_sai_tieu_de()
     test_cli()
     print(f"Tất cả {passed} kiểm tra OK")
