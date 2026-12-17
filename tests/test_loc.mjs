@@ -203,6 +203,7 @@ ok(() => {
   assert.equal(khopCongTy("Chứng khoán TCBS", maTim("tcbs"), tachCum("tcx")), true);
   assert.equal(khopCongTy("Chứng khoán VietinBank (VBSE)", maTim("vbse"), tachCum("CTS")), true);
   assert.equal(khopCongTy("Chứng khoán VPS", maTim("vps"), tachCum("vck")), true);
+  assert.equal(khopCongTy("Chứng khoán Tiên Phong (TPS)", maTim("tps"), tachCum("ors")), true);
   assert.equal(khopCongTy("Chứng khoán Rồng Việt (VDSC)", maTim("vdsc"), tachCum("vd")), false);
   assert.equal(khopCongTy("Chứng khoán Pinetree", maTim("pinetree"), tachCum("vds")), false);
 }, "maTim: tìm công ty theo mã cổ phiếu");

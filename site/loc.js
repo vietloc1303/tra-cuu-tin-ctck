@@ -227,9 +227,9 @@ export function tenGon(c) {
 // Chỉ ghi công ty đã niêm yết / đăng ký giao dịch. Công ty mới lên sàn: thêm một dòng.
 export const MA_CK = {
   aas: "AAS", abs: "ABW", agriseco: "AGR", apec: "APS", apg: "APG", bmsc: "BMS", bsc: "BSI",
-  bvsc: "BVS", dnse: "DSE", dsc: "DSC", eves: "EVS", fpts: "FTS", haseco: "HAC", kafi: "KAI",
-  mbs: "MBS", phs: "PHS", psi: "PSI", ssi: "SSI", tcbs: "TCX", vbse: "CTS", vdsc: "VDS",
-  vfs: "VFS", vietcap: "VCI", vpbanks: "VPX", vps: "VCK", wss: "WSS",
+  bvsc: "BVS", dnse: "DSE", dsc: "DSC", eves: "EVS", fpts: "FTS", haseco: "HAC", hbse: "HBS",
+  kafi: "KAI", mbs: "MBS", phs: "PHS", psi: "PSI", ssi: "SSI", tcbs: "TCX", tps: "ORS",
+  vbse: "CTS", vdsc: "VDS", vfs: "VFS", vietcap: "VCI", vpbanks: "VPX", vps: "VCK", wss: "WSS",
 };
 
 // Chuỗi mã để tìm công ty: id trang nguồn + mã cổ phiếu (nếu có). "vdsc" -> "vdsc VDS"
