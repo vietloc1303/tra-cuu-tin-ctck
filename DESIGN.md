@@ -6,7 +6,7 @@ Chế độ: **công cụ tra cứu** (impeccable: Operate). Quen thuộc, gọn
 - Thanh trên (tên trang, thời điểm cập nhật · số tin · số công ty).
 - 3 cột cao bằng màn hình, cuộn độc lập: bộ lọc `260px` | danh sách `380px` | khung đọc (phần còn lại).
 - Dưới 980px: xếp 1 cột (không tối ưu điện thoại, chỉ không vỡ).
-- Dòng công ty (tab "Công ty" và form nhóm): tên gọn, rồi mã CK chữ phụ 11px đậm (bảng `MA_CK` trong `site/loc.js`, bỏ nếu tên đã có mã đó), số tin dồn phải. Tìm công ty khớp tên, id trang nguồn hoặc mã CK.
+- Dòng công ty (tab "Công ty" và form nhóm): tên gọn, rồi mã CK chữ phụ 11px đậm (bảng `MA_CK` trong `site/loc.js`, bỏ nếu tên đã có mã đó), số tin dồn phải. Tìm công ty khớp tên đang hiện hoặc mã CK (không theo id trang nguồn; chưa lên sàn thì chỉ tìm bằng tên). Tên dễ nhầm sửa ở bảng `TEN_HIEN` (`site/loc.js`): "Chứng khoán Việt (VSC)" hiện là "Chứng khoán Việt" (VSC trùng mã cổ phiếu Viconship).
 - Mục công ty trong cột lọc có 2 tab: **Công ty** (tìm + tích từng công ty) | **Nhóm** (nhóm tự tạo). Tab "Công ty" hiện số công ty đang chọn, tab "Nhóm" hiện số nhóm.
 
 ## Nhóm công ty

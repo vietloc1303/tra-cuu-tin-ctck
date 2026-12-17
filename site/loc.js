@@ -217,8 +217,20 @@ export function ngayVN(d) {
   return `${n}/${m}/${y}`;
 }
 
-// Nhãn gọn: bỏ tiền tố "Chứng khoán " (tên đầy đủ vẫn ở title)
+// Tên hiện thay cho tên trong dữ liệu (dữ liệu cào về giữ nguyên, tìm theo id vẫn được).
+// Chứng khoán Việt (vietsc.vn) chưa lên sàn; "VSC" trùng mã cổ phiếu Viconship (HOSE) -> bỏ.
+const TEN_HIEN = { "Chứng khoán Việt (VSC)": "Chứng khoán Việt" };
+
+export function tenHien(c) {
+  const k = _nfc(c);
+  return Object.hasOwn(TEN_HIEN, k) ? TEN_HIEN[k] : c;
+}
+
+// Nhãn gọn: bỏ tiền tố "Chứng khoán " (tên đầy đủ vẫn ở title). Tên trong TEN_HIEN giữ nguyên
+// (gọn "Chứng khoán Việt" thành "Việt" thì khó hiểu).
 export function tenGon(c) {
+  const h = tenHien(c);
+  if (h !== c) return h;
   return c.replace(/^(Công ty )?(CP |Cổ phần )?Chứng khoán\s+/i, "") || c;
 }
 
@@ -232,16 +244,16 @@ export const MA_CK = {
   vbse: "CTS", vdsc: "VDS", vfs: "VFS", vietcap: "VCI", vpbanks: "VPX", vps: "VCK", wss: "WSS",
 };
 
-// Chuỗi mã để tìm công ty: id trang nguồn + mã cổ phiếu (nếu có). "vdsc" -> "vdsc VDS"
+// Mã cổ phiếu theo id trang nguồn ("vdsc" -> "VDS"). Chưa lên sàn -> "".
 const _ck = (id) => {
   const k = typeof id === "string" ? id.toLowerCase() : "";
   return Object.hasOwn(MA_CK, k) ? MA_CK[k] : "";
 };
 
+// Mã để tìm công ty: chỉ mã cổ phiếu. Không dùng id trang nguồn: id "vsc" của Chứng khoán Việt
+// (chưa lên sàn) trùng mã cổ phiếu Viconship. Công ty chưa lên sàn -> "" (tìm bằng tên).
 export function maTim(id) {
-  const ma = typeof id === "string" ? id : "";
-  const ck = _ck(ma);
-  return ck && ck.toLowerCase() !== ma.toLowerCase() ? ma + " " + ck : ma;
+  return _ck(id);
 }
 
 // Mã CK để hiện cạnh tên công ty trong danh sách. Tên gọn đã có mã đó (nguyên chữ) -> "" (khỏi lặp:
@@ -252,9 +264,9 @@ export function maHien(ten, id) {
   return new RegExp("(^|[^\\p{L}\\p{N}])" + ck + "(?![\\p{L}\\p{N}])", "iu").test(tenGon(_nfc(ten))) ? "" : ck;
 }
 
-// Mỗi cụm phải khớp tên HOẶC mã công ty. Không có cụm -> true.
+// Mỗi cụm phải khớp tên đang hiện (tenHien) HOẶC mã cổ phiếu. Không có cụm -> true.
 export function khopCongTy(ten, ma, cacMau) {
-  const tenNfc = _nfc(ten);
+  const tenNfc = _nfc(tenHien(ten));
   const maNfc = _nfc(ma);
   return cacMau.every((m) => {
     m.lastIndex = 0;

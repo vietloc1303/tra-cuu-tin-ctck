@@ -1,6 +1,6 @@
 // Nối DOM với các hàm lọc trong loc.js. Mọi dữ liệu từ Excel chỉ đưa vào trang bằng textContent.
 import {
-  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy, maTim, maHien,
+  tachCum, viTriDau, tenGon, tenHien, khopCongTy, sapCongTy, maTim, maHien,
   chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN,
 } from "./loc.js";
 import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
@@ -97,7 +97,7 @@ function laLink(u) {
 }
 function nhanCongTy(c) {
   const e = tao("span", "co", tenGon(c));
-  e.title = c;
+  e.title = tenHien(c);
   return e;
 }
 // Chạy 1 hiệu ứng WAAPI, hủy hiệu ứng cũ trên cùng phần tử (bấm nhanh liên tiếp không chồng nhau)
@@ -164,7 +164,7 @@ function tenCongTy(c) {
   const ck = S.ck[c];
   return ck ? [tao("span", "", tenGon(c)), tao("b", "ck", ck)] : [tao("span", "", tenGon(c))];
 }
-const tieuDeCongTy = (c) => (S.ck[c] ? c + " · mã CK " + S.ck[c] : c);
+const tieuDeCongTy = (c) => (S.ck[c] ? tenHien(c) + " · mã CK " + S.ck[c] : tenHien(c));
 
 function veCongTy() {
   giuFocus(el.dsCt, veCongTyNgay);
@@ -297,7 +297,7 @@ function dongNhom(n) {
   xoa.dataset.khoa = "xoa:" + n.id;
   const con = conLai(n, S.boCongTy);
   const tv = tao("p", "nh-tv", con.length ? con.map(tenGon).join(", ") : "Không còn công ty nào có tin");
-  tv.title = con.join("\n");
+  tv.title = con.map(tenHien).join("\n");
   dong.append(nhan, sua, xoa, tv);
   return dong;
 }
@@ -892,7 +892,7 @@ async function khoiDong() {
     veLoiTai();
     return;
   }
-  // tên công ty -> chuỗi mã để tìm (id trang nguồn + mã cổ phiếu)
+  // tên công ty -> mã cổ phiếu để tìm (rỗng nếu chưa lên sàn: tìm bằng tên)
   // S.ck: tên công ty -> mã CK để hiện cạnh tên (rỗng nếu tên đã có mã đó)
   S.ma = {};
   S.ck = {};

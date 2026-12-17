@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   boDau, tachCum, coDuCum, viTriDau, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
-  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy, maTim, maHien, MA_CK,
+  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, tenHien, khopCongTy, sapCongTy, maTim, maHien, MA_CK,
 } from "../site/loc.js";
 
 let passed = 0;
@@ -185,14 +185,22 @@ ok(() => {
   assert.equal(khopCongTy("Chứng khoán Vietcap (VCI)", "vietcap", tachCum("vci")), true);
   assert.equal(khopCongTy("X", "", []), true);
   assert.equal(tenGon("Công ty CP Chứng khoán Nhất Việt"), "Nhất Việt");
-}, "khopCongTy, tenGon");
+  // VSC trùng mã cổ phiếu Viconship (HOSE): bỏ "(VSC)", hiện đủ "Chứng khoán Việt" (không gọn còn "Việt")
+  assert.equal(tenGon("Chứng khoán Việt (VSC)"), "Chứng khoán Việt");
+  assert.equal(tenGon("Chứng khoán Việt (VSC)".normalize("NFD")), "Chứng khoán Việt");
+  assert.equal(tenHien("Chứng khoán Việt (VSC)"), "Chứng khoán Việt");
+  assert.equal(tenHien("Chứng khoán Việt Thành (VTS)"), "Chứng khoán Việt Thành (VTS)");
+  assert.equal(tenGon("Chứng khoán Việt Thành (VTS)"), "Việt Thành (VTS)");
+  assert.equal(tenHien("constructor"), "constructor");
+}, "khopCongTy, tenGon, tenHien");
 ok(() => {
-  assert.equal(maTim("vdsc"), "vdsc VDS");
-  assert.equal(maTim("ssi"), "ssi"); // mã CK trùng id: không lặp
-  assert.equal(maTim("pinetree"), "pinetree"); // chưa lên sàn
+  // chỉ mã cổ phiếu; id trang nguồn không dùng để tìm
+  assert.equal(maTim("vdsc"), "VDS");
+  assert.equal(maTim("ssi"), "SSI");
+  assert.equal(maTim("pinetree"), ""); // chưa lên sàn: tìm bằng tên
   assert.equal(maTim(""), "");
   assert.equal(maTim(undefined), "");
-  assert.equal(maTim("constructor"), "constructor"); // không lấy nhầm thuộc tính của Object
+  assert.equal(maTim("constructor"), ""); // không lấy nhầm thuộc tính của Object
   for (const [id, ck] of Object.entries(MA_CK)) {
     assert.match(id, /^[a-z0-9]+$/, id);
     assert.match(ck, /^[A-Z0-9]{3}$/, ck);
@@ -206,6 +214,14 @@ ok(() => {
   assert.equal(khopCongTy("Chứng khoán Tiên Phong (TPS)", maTim("tps"), tachCum("ors")), true);
   assert.equal(khopCongTy("Chứng khoán Rồng Việt (VDSC)", maTim("vdsc"), tachCum("vd")), false);
   assert.equal(khopCongTy("Chứng khoán Pinetree", maTim("pinetree"), tachCum("vds")), false);
+  // chưa niêm yết: chỉ tìm bằng tên đang hiện
+  assert.equal(khopCongTy("Chứng khoán Pinetree", maTim("pinetree"), tachCum("pinetree")), true);
+  assert.equal(khopCongTy("Chứng khoán Vikki", maTim("vikkibanks"), tachCum("vikkibanks")), false);
+  assert.equal(khopCongTy("Chứng khoán Capital (CAS)", maTim("casc"), tachCum("casc")), false);
+  // "VSC" là mã cổ phiếu Viconship, không ra Chứng khoán Việt (tên gốc có "(VSC)", id "vsc")
+  assert.equal(khopCongTy("Chứng khoán Việt (VSC)", maTim("vsc"), tachCum("vsc")), false);
+  assert.equal(khopCongTy("Chứng khoán Việt (VSC)".normalize("NFD"), maTim("vsc"), tachCum("VSC")), false);
+  assert.equal(khopCongTy("Chứng khoán Việt (VSC)", maTim("vsc"), tachCum("chung khoan viet")), true);
 }, "maTim: tìm công ty theo mã cổ phiếu");
 ok(() => {
   assert.equal(maHien("Chứng khoán Rồng Việt (VDSC)", "vdsc"), "VDS"); // VDSC không phải VDS
