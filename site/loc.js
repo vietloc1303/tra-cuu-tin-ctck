@@ -233,10 +233,23 @@ export const MA_CK = {
 };
 
 // Chuỗi mã để tìm công ty: id trang nguồn + mã cổ phiếu (nếu có). "vdsc" -> "vdsc VDS"
+const _ck = (id) => {
+  const k = typeof id === "string" ? id.toLowerCase() : "";
+  return Object.hasOwn(MA_CK, k) ? MA_CK[k] : "";
+};
+
 export function maTim(id) {
   const ma = typeof id === "string" ? id : "";
-  const ck = Object.hasOwn(MA_CK, ma.toLowerCase()) ? MA_CK[ma.toLowerCase()] : "";
+  const ck = _ck(ma);
   return ck && ck.toLowerCase() !== ma.toLowerCase() ? ma + " " + ck : ma;
+}
+
+// Mã CK để hiện cạnh tên công ty trong danh sách. Tên gọn đã có mã đó (nguyên chữ) -> "" (khỏi lặp:
+// "SSI", "MB (MBS)"). Chưa lên sàn -> "".
+export function maHien(ten, id) {
+  const ck = _ck(id);
+  if (!ck) return "";
+  return new RegExp("(^|[^\\p{L}\\p{N}])" + ck + "(?![\\p{L}\\p{N}])", "iu").test(tenGon(_nfc(ten))) ? "" : ck;
 }
 
 // Mỗi cụm phải khớp tên HOẶC mã công ty. Không có cụm -> true.

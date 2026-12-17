@@ -1,6 +1,6 @@
 // Nối DOM với các hàm lọc trong loc.js. Mọi dữ liệu từ Excel chỉ đưa vào trang bằng textContent.
 import {
-  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy, maTim,
+  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy, maTim, maHien,
   chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN,
 } from "./loc.js";
 import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
@@ -19,7 +19,7 @@ const el = {
   pnCongTy: $("pn-cong-ty"), pnNhom: $("pn-nhom"),
 };
 const S = {
-  ds: [], ma: {}, dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false,
+  ds: [], ma: {}, ck: {}, dsCongTy: [], ketQua: [], chon: null, soHien: MOI_LAN, boLoc: rong(), baoChung: false,
   dem: new Map(), // số tin từng công ty ở lần capNhat gần nhất (gõ ô tìm công ty không đếm lại)
   vuaBamChuot: false, // thao tác gần nhất là chuột (pointerdown) hay bàn phím (keydown)
   boCongTy: new Set(), // = dsCongTy, để tra nhanh
@@ -159,6 +159,13 @@ function veNhanh() {
   }
 }
 
+// Tên gọn + mã CK (nếu có và tên chưa có sẵn) cho một dòng công ty trong danh sách
+function tenCongTy(c) {
+  const ck = S.ck[c];
+  return ck ? [tao("span", "", tenGon(c)), tao("b", "ck", ck)] : [tao("span", "", tenGon(c))];
+}
+const tieuDeCongTy = (c) => (S.ck[c] ? c + " · mã CK " + S.ck[c] : c);
+
 function veCongTy() {
   giuFocus(el.dsCt, veCongTyNgay);
 }
@@ -177,8 +184,8 @@ function veCongTyNgay() {
     hop.checked = chon;
     hop.value = c;
     hop.dataset.khoa = "ct:" + c;
-    nhan.append(hop, tao("span", "", tenGon(c)), tao("small", "", soVN(so)));
-    nhan.title = c;
+    nhan.append(hop, ...tenCongTy(c), tao("small", "", soVN(so)));
+    nhan.title = tieuDeCongTy(c);
     el.dsCt.append(nhan);
     co++;
   }
@@ -423,8 +430,8 @@ function veSua(ten) {
       hop.type = "checkbox";
       hop.value = c;
       hop.checked = sua.chon.has(c);
-      nhan.append(hop, tao("span", "", tenGon(c)));
-      nhan.title = c;
+      nhan.append(hop, ...tenCongTy(c));
+      nhan.title = tieuDeCongTy(c);
       ds.append(nhan);
       co++;
     }
@@ -886,8 +893,15 @@ async function khoiDong() {
     return;
   }
   // tên công ty -> chuỗi mã để tìm (id trang nguồn + mã cổ phiếu)
+  // S.ck: tên công ty -> mã CK để hiện cạnh tên (rỗng nếu tên đã có mã đó)
   S.ma = {};
-  if (du.ma && typeof du.ma === "object") for (const [c, id] of Object.entries(du.ma)) S.ma[c] = maTim(id);
+  S.ck = {};
+  if (du.ma && typeof du.ma === "object") {
+    for (const [c, id] of Object.entries(du.ma)) {
+      S.ma[c] = maTim(id);
+      S.ck[c] = maHien(c, id);
+    }
+  }
   S.ds = chuanBi(Array.isArray(du.tin) ? du.tin : []);
   for (const t of S.ds) if (!Array.isArray(t.f)) t.f = [];
   S.dsCongTy = [...new Set(S.ds.map((t) => t.c))].sort((a, b) => tenGon(a).localeCompare(tenGon(b), "vi"));

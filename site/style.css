@@ -107,9 +107,10 @@ mark { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 1px
 }
 @media (hover: hover) and (pointer: fine) { .ct:hover { background: var(--pl); } }
 .ct input { margin: 0; flex: none; }
-.ct span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ct small { color: var(--mu); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.ct.rong span, .ct.rong small { color: #94a3b8; }
+.ct span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct .ck { flex: none; margin-left: -2px; color: var(--mu); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; }
+.ct small { margin-left: auto; color: var(--mu); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.ct.rong span, .ct.rong small, .ct.rong .ck { color: #94a3b8; }
 .ct-trong { color: var(--mu); font-size: 0.75rem; padding: 6px; }
 /* Nhóm tự tạo */
 .ds-nh { flex: 0 1 auto; min-height: 0; overflow-y: auto; }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   boDau, tachCum, coDuCum, viTriDau, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
-  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy, maTim, MA_CK,
+  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy, maTim, maHien, MA_CK,
 } from "../site/loc.js";
 
 let passed = 0;
@@ -207,6 +207,16 @@ ok(() => {
   assert.equal(khopCongTy("Chứng khoán Rồng Việt (VDSC)", maTim("vdsc"), tachCum("vd")), false);
   assert.equal(khopCongTy("Chứng khoán Pinetree", maTim("pinetree"), tachCum("vds")), false);
 }, "maTim: tìm công ty theo mã cổ phiếu");
+ok(() => {
+  assert.equal(maHien("Chứng khoán Rồng Việt (VDSC)", "vdsc"), "VDS"); // VDSC không phải VDS
+  assert.equal(maHien("Chứng khoán Kafi (KAFI)", "kafi"), "KAI");
+  assert.equal(maHien("Chứng khoán TCBS", "tcbs"), "TCX");
+  assert.equal(maHien("Chứng khoán MB (MBS)", "mbs"), ""); // tên đã có mã
+  assert.equal(maHien("Chứng khoán SSI", "ssi"), "");
+  assert.equal(maHien("Chứng khoán Vietcap (VCI)", "vietcap"), "");
+  assert.equal(maHien("Chứng khoán Pinetree", "pinetree"), ""); // chưa lên sàn
+  assert.equal(maHien("Chứng khoán X", undefined), "");
+}, "maHien: mã CK hiện cạnh tên, không lặp");
 ok(() => {
   const dem = new Map([["Chứng khoán B", 2], ["Chứng khoán C", 5], ["Chứng khoán A", 2]]);
   const ds = ["Chứng khoán A", "Chứng khoán B", "Chứng khoán C", "Chứng khoán D", "Chứng khoán Đ"];
