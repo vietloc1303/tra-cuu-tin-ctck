@@ -222,6 +222,23 @@ export function tenGon(c) {
   return c.replace(/^(Công ty )?(CP |Cổ phần )?Chứng khoán\s+/i, "") || c;
 }
 
+// Mã cổ phiếu trên sàn (HOSE/HNX/UPCoM), theo id công ty trong cong_ty.json. id là mã của trang nguồn,
+// thường khác mã cổ phiếu (vdsc -> VDS, fpts -> FTS, tcbs -> TCX...), nên tìm theo mã cổ phiếu cần bảng này.
+// Chỉ ghi công ty đã niêm yết / đăng ký giao dịch. Công ty mới lên sàn: thêm một dòng.
+export const MA_CK = {
+  aas: "AAS", abs: "ABW", agriseco: "AGR", apec: "APS", apg: "APG", bmsc: "BMS", bsc: "BSI",
+  bvsc: "BVS", dnse: "DSE", dsc: "DSC", eves: "EVS", fpts: "FTS", haseco: "HAC", kafi: "KAI",
+  mbs: "MBS", phs: "PHS", psi: "PSI", ssi: "SSI", tcbs: "TCX", vbse: "CTS", vdsc: "VDS",
+  vfs: "VFS", vietcap: "VCI", vpbanks: "VPX", vps: "VCK", wss: "WSS",
+};
+
+// Chuỗi mã để tìm công ty: id trang nguồn + mã cổ phiếu (nếu có). "vdsc" -> "vdsc VDS"
+export function maTim(id) {
+  const ma = typeof id === "string" ? id : "";
+  const ck = Object.hasOwn(MA_CK, ma.toLowerCase()) ? MA_CK[ma.toLowerCase()] : "";
+  return ck && ck.toLowerCase() !== ma.toLowerCase() ? ma + " " + ck : ma;
+}
+
 // Mỗi cụm phải khớp tên HOẶC mã công ty. Không có cụm -> true.
 export function khopCongTy(ten, ma, cacMau) {
   const tenNfc = _nfc(ten);

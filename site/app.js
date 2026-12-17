@@ -1,6 +1,6 @@
 // Nối DOM với các hàm lọc trong loc.js. Mọi dữ liệu từ Excel chỉ đưa vào trang bằng textContent.
 import {
-  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy,
+  tachCum, viTriDau, tenGon, khopCongTy, sapCongTy, maTim,
   chuanBi, loc, demCongTy, ngayMacDinh, homNayVN, docURL, ghiURL, toSang, tenTep, ngayVN,
 } from "./loc.js";
 import { LOAI_LOI, taoPayload, kiemTra, gui } from "./bao_loi.js";
@@ -389,7 +389,7 @@ function veSua(ten) {
   const tim = tao("input");
   tim.type = "search";
   tim.autocomplete = "off";
-  tim.placeholder = "Tìm tên hoặc mã";
+  tim.placeholder = "Tìm tên hoặc mã CK, vd: TCX";
   tim.setAttribute("aria-label", "Tìm công ty để thêm vào nhóm");
   const oTim = tao("div", "o");
   oTim.append(icon("search"), tim);
@@ -885,7 +885,9 @@ async function khoiDong() {
     veLoiTai();
     return;
   }
-  S.ma = du.ma && typeof du.ma === "object" ? du.ma : {};
+  // tên công ty -> chuỗi mã để tìm (id trang nguồn + mã cổ phiếu)
+  S.ma = {};
+  if (du.ma && typeof du.ma === "object") for (const [c, id] of Object.entries(du.ma)) S.ma[c] = maTim(id);
   S.ds = chuanBi(Array.isArray(du.tin) ? du.tin : []);
   for (const t of S.ds) if (!Array.isArray(t.f)) t.f = [];
   S.dsCongTy = [...new Set(S.ds.map((t) => t.c))].sort((a, b) => tenGon(a).localeCompare(tenGon(b), "vi"));

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   boDau, tachCum, coDuCum, viTriDau, chuanBi, khop, loc, demCongTy, ngayMacDinh, homNayVN,
-  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy,
+  docURL, ghiURL, toSang, tenTep, ngayVN, tenGon, khopCongTy, sapCongTy, maTim, MA_CK,
 } from "../site/loc.js";
 
 let passed = 0;
@@ -186,6 +186,26 @@ ok(() => {
   assert.equal(khopCongTy("X", "", []), true);
   assert.equal(tenGon("Công ty CP Chứng khoán Nhất Việt"), "Nhất Việt");
 }, "khopCongTy, tenGon");
+ok(() => {
+  assert.equal(maTim("vdsc"), "vdsc VDS");
+  assert.equal(maTim("ssi"), "ssi"); // mã CK trùng id: không lặp
+  assert.equal(maTim("pinetree"), "pinetree"); // chưa lên sàn
+  assert.equal(maTim(""), "");
+  assert.equal(maTim(undefined), "");
+  assert.equal(maTim("constructor"), "constructor"); // không lấy nhầm thuộc tính của Object
+  for (const [id, ck] of Object.entries(MA_CK)) {
+    assert.match(id, /^[a-z0-9]+$/, id);
+    assert.match(ck, /^[A-Z0-9]{3}$/, ck);
+  }
+  // tìm theo mã cổ phiếu, chữ hoa hay thường đều được
+  assert.equal(khopCongTy("Chứng khoán Rồng Việt (VDSC)", maTim("vdsc"), tachCum("VDS")), true);
+  assert.equal(khopCongTy("Chứng khoán FPT (FPTS)", maTim("fpts"), tachCum("fts")), true);
+  assert.equal(khopCongTy("Chứng khoán TCBS", maTim("tcbs"), tachCum("tcx")), true);
+  assert.equal(khopCongTy("Chứng khoán VietinBank (VBSE)", maTim("vbse"), tachCum("CTS")), true);
+  assert.equal(khopCongTy("Chứng khoán VPS", maTim("vps"), tachCum("vck")), true);
+  assert.equal(khopCongTy("Chứng khoán Rồng Việt (VDSC)", maTim("vdsc"), tachCum("vd")), false);
+  assert.equal(khopCongTy("Chứng khoán Pinetree", maTim("pinetree"), tachCum("vds")), false);
+}, "maTim: tìm công ty theo mã cổ phiếu");
 ok(() => {
   const dem = new Map([["Chứng khoán B", 2], ["Chứng khoán C", 5], ["Chứng khoán A", 2]]);
   const ds = ["Chứng khoán A", "Chứng khoán B", "Chứng khoán C", "Chứng khoán D", "Chứng khoán Đ"];
